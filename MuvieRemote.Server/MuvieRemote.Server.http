@@ -1,0 +1,6 @@
+@MuvieRemote.Server_HostAddress = http://localhost:5187
+
+GET {{MuvieRemote.Server_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,52 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MuvieRemote.Console", "MuvieRemote.Console\MuvieRemote.Console.csproj", "{90B99075-B8F6-487B-917F-E136EF3172BE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MuvieRemote.Agent", "MuvieRemote.Agent\MuvieRemote.Agent.csproj", "{AD2C3CDE-CD3B-4624-BD43-3C5D02085A15}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MuvieRemote.Server", "MuvieRemote.Server\MuvieRemote.Server.csproj", "{BFAE62BD-90DF-4FAA-86D5-BF597FF2CD77}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MuvieRemote.Shared", "MuvieRemote.Shared\MuvieRemote.Shared.csproj", "{3FB8644C-9F35-48AE-8A53-A4DEA20F2539}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MuvieRemote.Tests", "MuvieRemote.Tests\MuvieRemote.Tests.csproj", "{195BA7AE-31E8-4AA2-ABDD-EF56792CF680}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MuvieRemote.Desktop", "MuvieRemote.Desktop\MuvieRemote.Desktop.csproj", "{78C4D04F-6E7A-43A3-88AB-67898171A67D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{90B99075-B8F6-487B-917F-E136EF3172BE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{90B99075-B8F6-487B-917F-E136EF3172BE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{90B99075-B8F6-487B-917F-E136EF3172BE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{90B99075-B8F6-487B-917F-E136EF3172BE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AD2C3CDE-CD3B-4624-BD43-3C5D02085A15}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AD2C3CDE-CD3B-4624-BD43-3C5D02085A15}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AD2C3CDE-CD3B-4624-BD43-3C5D02085A15}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AD2C3CDE-CD3B-4624-BD43-3C5D02085A15}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BFAE62BD-90DF-4FAA-86D5-BF597FF2CD77}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BFAE62BD-90DF-4FAA-86D5-BF597FF2CD77}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BFAE62BD-90DF-4FAA-86D5-BF597FF2CD77}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BFAE62BD-90DF-4FAA-86D5-BF597FF2CD77}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3FB8644C-9F35-48AE-8A53-A4DEA20F2539}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3FB8644C-9F35-48AE-8A53-A4DEA20F2539}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3FB8644C-9F35-48AE-8A53-A4DEA20F2539}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3FB8644C-9F35-48AE-8A53-A4DEA20F2539}.Release|Any CPU.Build.0 = Release|Any CPU
+		{195BA7AE-31E8-4AA2-ABDD-EF56792CF680}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{195BA7AE-31E8-4AA2-ABDD-EF56792CF680}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{195BA7AE-31E8-4AA2-ABDD-EF56792CF680}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{195BA7AE-31E8-4AA2-ABDD-EF56792CF680}.Release|Any CPU.Build.0 = Release|Any CPU
+		{78C4D04F-6E7A-43A3-88AB-67898171A67D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{78C4D04F-6E7A-43A3-88AB-67898171A67D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{78C4D04F-6E7A-43A3-88AB-67898171A67D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{78C4D04F-6E7A-43A3-88AB-67898171A67D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

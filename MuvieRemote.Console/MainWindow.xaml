@@ -1,0 +1,279 @@
+<Window x:Class="MuvieRemote.Console.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MUVIE REMOTE"
+        Height="820" Width="1380"
+        MinHeight="680" MinWidth="1100"
+        WindowStartupLocation="CenterScreen"
+        Background="#070B14">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#17243A"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}"
+                                CornerRadius="6" BorderThickness="0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#263B5A"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#101B2D"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#293B55"/>
+            <Setter Property="Padding" Value="10,8"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="238"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="#0D1525" BorderBrush="#1E2A40" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="20,24,20,10">
+                    <TextBlock Text="MUVIE" Foreground="#43A5FF" FontSize="22" FontWeight="Bold"/>
+                    <TextBlock Text="REMOTE" Foreground="White" FontSize="11" FontWeight="SemiBold" Margin="2,1,0,30"/>
+
+                    <TextBlock Text="WORKSPACE" Foreground="#657793" FontSize="10" Margin="8,0,0,8"/>
+                    <Button x:Name="DashboardNav" Content="▦  Dashboard" Tag="Dashboard" Background="#1D5DA8"
+                            HorizontalContentAlignment="Left" Margin="0,3" Click="Navigation_Click"/>
+                    <Button Content="▣  Computers" Tag="Computers" HorizontalContentAlignment="Left" Margin="0,3" Click="Navigation_Click"/>
+                    <Button Content="◉  Remote Sessions" Tag="Sessions" HorizontalContentAlignment="Left" Margin="0,3" Click="Navigation_Click"/>
+                    <Button Content="!  Session Requests" Tag="Requests" HorizontalContentAlignment="Left" Margin="0,3" Click="Navigation_Click"/>
+                    <Button Content="⇄  File Transfer" Tag="Transfers" HorizontalContentAlignment="Left" Margin="0,3" Click="Navigation_Click"/>
+                    <Button Content="⌁  Activity Logs" Tag="Activity" HorizontalContentAlignment="Left" Margin="0,3" Click="Navigation_Click"/>
+                    <Button Content="♙  Security" Tag="Security" HorizontalContentAlignment="Left" Margin="0,3" Click="Navigation_Click"/>
+                    <Button Content="⚙  Settings" Tag="Settings" HorizontalContentAlignment="Left" Margin="0,3" Click="Navigation_Click"/>
+                </StackPanel>
+                <Border DockPanel.Dock="Bottom" Margin="20,10" Padding="12" Background="#111D30" CornerRadius="8">
+                    <StackPanel>
+                        <TextBlock Text="Alex Morgan" Foreground="White" FontWeight="SemiBold"/>
+                        <TextBlock Text="Organization Admin" Foreground="#8393AA" FontSize="11" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Border>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="72"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#0B1220" BorderBrush="#1E2A40" BorderThickness="0,0,0,1">
+                <Grid Margin="28,0">
+                    <TextBlock x:Name="PageTitle" Text="Dashboard" Foreground="White" FontSize="20" FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBox x:Name="GlobalSearch" Width="260" Text="" TextChanged="GlobalSearch_TextChanged"
+                                 Margin="0,0,12,0"/>
+                        <Button Content="●  Connected" Background="#173A30" Foreground="#67D5A4" Padding="11,8"/>
+                        <Button Content="?" Width="38" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <Grid Margin="28">
+
+                    <!-- Dashboard -->
+                    <StackPanel x:Name="DashboardPage">
+                        <Grid>
+                            <StackPanel>
+                                <TextBlock Text="Good morning, Alex" Foreground="White" FontSize="28" FontWeight="Bold"/>
+                                <TextBlock Text="Monitor your infrastructure and remote activity." Foreground="#8393AA" Margin="0,7,0,0"/>
+                            </StackPanel>
+                            <Button Content="+  Add Computer" Background="#2878E8" HorizontalAlignment="Right"
+                                    Padding="16,11" Click="AddComputer_Click"/>
+                        </Grid>
+
+                        <UniformGrid Columns="3" Margin="0,24,0,22">
+                            <Border Background="#111D30" BorderBrush="#213149" BorderThickness="1" CornerRadius="10" Padding="20" Margin="0,0,10,0">
+                                <StackPanel><TextBlock Text="TOTAL COMPUTERS" Foreground="#8191A8" FontSize="10"/>
+                                    <TextBlock x:Name="TotalComputersText" Text="0" Foreground="White" FontSize="34" FontWeight="Bold" Margin="0,10,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#111D30" BorderBrush="#213149" BorderThickness="1" CornerRadius="10" Padding="20" Margin="5,0">
+                                <StackPanel><TextBlock Text="ONLINE" Foreground="#8191A8" FontSize="10"/>
+                                    <TextBlock x:Name="OnlineComputersText" Text="0" Foreground="#35C98A" FontSize="34" FontWeight="Bold" Margin="0,10,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#111D30" BorderBrush="#213149" BorderThickness="1" CornerRadius="10" Padding="20" Margin="10,0,0,0">
+                                <StackPanel><TextBlock Text="ACTIVE SESSIONS" Foreground="#8191A8" FontSize="10"/>
+                                    <TextBlock Text="2" Foreground="#43A5FF" FontSize="34" FontWeight="Bold" Margin="0,10,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="#101A2B" BorderBrush="#213149" BorderThickness="1" CornerRadius="10" Padding="20" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="Computer Status" Foreground="White" FontSize="17" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Devices registered in this workspace" Foreground="#7F91AA" FontSize="11" Margin="0,5,0,16"/>
+                                    <ItemsControl x:Name="DashboardDevices">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="#16243A" CornerRadius="7" Padding="13" Margin="0,0,0,8">
+                                                    <Grid><StackPanel><TextBlock Text="{Binding Name}" Foreground="White" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding OperatingSystem}" Foreground="#8293AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
+                                                        <TextBlock Text="{Binding Status}" Foreground="#35C98A" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Background="#101A2B" BorderBrush="#213149" BorderThickness="1" CornerRadius="10" Padding="20">
+                                <StackPanel>
+                                    <TextBlock Text="Recent Activity" Foreground="White" FontSize="17" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Today" Foreground="#43A5FF" FontSize="11" Margin="0,6,0,12"/>
+                                    <TextBlock Text="• OFFICE-PC came online" Foreground="#A9B6C8" Margin="0,5"/>
+                                    <TextBlock Text="• Session request approved" Foreground="#A9B6C8" Margin="0,5"/>
+                                    <TextBlock Text="• Agent token enrolled" Foreground="#A9B6C8" Margin="0,5"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Computers -->
+                    <StackPanel x:Name="ComputersPage" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,16">
+                            <StackPanel><TextBlock Text="Computers" Foreground="White" FontSize="25" FontWeight="Bold"/>
+                                <TextBlock Text="Manage devices and authorized access." Foreground="#8393AA" Margin="0,6,0,0"/></StackPanel>
+                            <Button Content="+  Add Computer" Background="#2878E8" HorizontalAlignment="Right" Click="AddComputer_Click"/>
+                        </Grid>
+                        <TextBox x:Name="ComputerSearch" Height="38" Margin="0,0,0,12" TextChanged="ComputerSearch_TextChanged"/>
+                        <ItemsControl x:Name="ComputerItems">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#111D30" BorderBrush="#213149" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,9">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" Foreground="White" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Foreground="#8293AA" FontSize="10" Margin="0,5,0,0">
+                                                    <Run Text="{Binding DeviceId}"/><Run Text="  •  "/><Run Text="{Binding OperatingSystem}"/>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Description}" Foreground="#A1AEC0" FontSize="11" Margin="0,7,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Status}" Foreground="#35C98A" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                                <Button Content="Remove" Tag="{Binding DeviceId}" Background="#4A2431" Click="RemoveComputer_Click"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- Sessions -->
+                    <StackPanel x:Name="SessionsPage" Visibility="Collapsed">
+                        <TextBlock Text="Remote Sessions" Foreground="White" FontSize="25" FontWeight="Bold"/>
+                        <TextBlock Text="Authorized live sessions use the installed MUVIE Agent." Foreground="#8393AA" Margin="0,6,0,18" TextWrapping="Wrap"/>
+                        <Border Background="#101A2B" BorderBrush="#213149" BorderThickness="1" CornerRadius="9" Padding="18" Margin="0,0,0,10">
+                            <Grid><StackPanel><TextBlock Text="OFFICE-PC" Foreground="White" FontWeight="SemiBold"/><TextBlock Text="Alex Morgan  •  18 min" Foreground="#8393AA" FontSize="11" Margin="0,5,0,0"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><TextBlock Text="Active" Foreground="#35C98A" VerticalAlignment="Center" Margin="0,0,12,0"/><Button Content="Start Viewer" Click="StartRemoteViewer_Click"/></StackPanel></Grid>
+                        </Border>
+                        <Border Background="#080D17" BorderBrush="#213149" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,12,0,0" Height="420">
+                            <Grid>
+                                <Image x:Name="RemoteFrame" Stretch="Uniform"
+                                       MouseMove="RemoteFrame_MouseMove"
+                                       MouseDown="RemoteFrame_MouseDown"
+                                       MouseUp="RemoteFrame_MouseUp"
+                                       KeyDown="RemoteFrame_KeyDown"
+                                       KeyUp="RemoteFrame_KeyUp"
+                                       Focusable="True"/>
+                                <Button Content="Disconnect"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,10,10,0"
+                                        Background="#A33A46"
+                                        Click="DisconnectRemoteSession_Click"/>
+                            </Grid>
+                        </Border>
+                        <Border Background="#101A2B" BorderBrush="#213149" BorderThickness="1" CornerRadius="9" Padding="18">
+                            <Grid><StackPanel><TextBlock Text="LAPTOP-01" Foreground="White" FontWeight="SemiBold"/><TextBlock Text="Jordan Lee  •  42 min" Foreground="#8393AA" FontSize="11" Margin="0,5,0,0"/></StackPanel>
+                                <TextBlock Text="Disconnected" Foreground="#8293AA" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Requests -->
+                    <StackPanel x:Name="RequestsPage" Visibility="Collapsed">
+                        <TextBlock Text="Session Requests" Foreground="White" FontSize="25" FontWeight="Bold"/>
+                        <TextBlock Text="Authorized access requests require a target-user decision." Foreground="#8393AA" Margin="0,6,0,18"/>
+                        <Border Background="#101A2B" BorderBrush="#213149" BorderThickness="1" CornerRadius="9" Padding="18">
+                            <Grid><StackPanel><TextBlock Text="DESIGN-PC" Foreground="White" FontWeight="SemiBold"/><TextBlock Text="Requested by Jordan Lee • Software installation" Foreground="#8393AA" FontSize="11" Margin="0,5,0,0"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="Reject" Background="#4A2431" Margin="0,0,8,0" Click="DemoAction_Click"/><Button Content="Approve" Background="#1D7A57" Click="DemoAction_Click"/></StackPanel></Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Transfers -->
+                    <StackPanel x:Name="TransfersPage" Visibility="Collapsed">
+                        <TextBlock Text="File Transfer" Foreground="White" FontSize="25" FontWeight="Bold"/>
+                        <TextBlock Text="File transfer operations require an authorized Agent and server-side transfer session." Foreground="#8393AA" Margin="0,6,0,18" TextWrapping="Wrap"/>
+                        <Border Background="#101A2B" BorderBrush="#213149" BorderThickness="1" CornerRadius="9" Padding="18">
+                            <Grid><Button Content="+  Select a file" Background="#2878E8" HorizontalAlignment="Left" Click="DemoAction_Click"/>
+                                <TextBlock Text="No active transfers" Foreground="#8393AA" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Activity -->
+                    <StackPanel x:Name="ActivityPage" Visibility="Collapsed">
+                        <TextBlock Text="Activity Logs" Foreground="White" FontSize="25" FontWeight="Bold"/>
+                        <Border Background="#101A2B" BorderBrush="#213149" BorderThickness="1" CornerRadius="9" Padding="18" Margin="0,18,0,0">
+                            <StackPanel><TextBlock Text="10:42  Agent heartbeat received — OFFICE-PC" Foreground="#A9B6C8" Margin="0,6"/>
+                                <TextBlock Text="10:38  Session approved — Alex Morgan" Foreground="#A9B6C8" Margin="0,6"/>
+                                <TextBlock Text="09:55  Device enrollment — LAPTOP-01" Foreground="#A9B6C8" Margin="0,6"/></StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Security -->
+                    <StackPanel x:Name="SecurityPage" Visibility="Collapsed">
+                        <TextBlock Text="Security" Foreground="White" FontSize="25" FontWeight="Bold"/>
+                        <Grid Margin="0,18,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Background="#101A2B" BorderBrush="#213149" BorderThickness="1" CornerRadius="9" Padding="18" Margin="0,0,8,0">
+                                <StackPanel><TextBlock Text="Protected authentication" Foreground="White" FontWeight="SemiBold"/><TextBlock Text="Short-lived credentials and server-side authorization are required in production." Foreground="#8393AA" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Background="#101A2B" BorderBrush="#213149" BorderThickness="1" CornerRadius="9" Padding="18" Margin="8,0,0,0">
+                                <StackPanel><TextBlock Text="Device authorization" Foreground="White" FontWeight="SemiBold"/><TextBlock Text="Every remote action must be approved and audited." Foreground="#8393AA" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Settings -->
+                    <StackPanel x:Name="SettingsPage" Visibility="Collapsed">
+                        <TextBlock Text="Settings" Foreground="White" FontSize="25" FontWeight="Bold"/>
+                        <Border Background="#101A2B" BorderBrush="#213149" BorderThickness="1" CornerRadius="9" Padding="18" Margin="0,18,0,0">
+                            <Grid><StackPanel><TextBlock Text="Server API" Foreground="White" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="ServerUrlText" Text="http://127.0.0.1:5080" Foreground="#8393AA" Margin="0,6,0,0"/></StackPanel>
+                                <Button Content="Reconnect" HorizontalAlignment="Right" Click="Reconnect_Click"/></Grid>
+                        </Border>
+                    </StackPanel>
+
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>
