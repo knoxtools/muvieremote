@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private readonly string _serverBaseUrl = LoadServerBaseUrl();
 
     private bool _isRefreshing;
+    private bool _isCurrentDeviceClaimed;
     private string? _deviceToken;
     private string? _accountToken;
     private AccountAuthResponse? _account;
@@ -68,7 +69,6 @@ public partial class MainWindow : Window
             PersonalAccountIdText.Text = _account.PersonalId;
             WelcomeText.Text = $"Welcome, {_account.DisplayName}";
 
-            await ClaimCurrentDeviceAsync();
             await RefreshServerDevicesAsync();
             await RefreshServerSessionsAsync();
             _refreshTimer.Interval = TimeSpan.FromSeconds(10);
@@ -111,6 +111,18 @@ public partial class MainWindow : Window
 
     private async Task ClaimCurrentDeviceAsync()
     {
+        try
+        {
+            _deviceToken = DeviceCredentials.LoadToken();
+        }
+        catch (Exception ex)
+        {
+            _deviceToken = null;
+            SessionStatusText.Text =
+                $"Could not load this PC's Agent credential: {ex.Message}";
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(_deviceToken) ||
             string.IsNullOrWhiteSpace(_accountToken))
         {
@@ -130,7 +142,19 @@ public partial class MainWindow : Window
             request.Content = JsonContent.Create(new { DeviceId = _requesterDeviceId });
 
             using var response = await _httpClient.SendAsync(request);
-            if (!response.IsSuccessStatusCode)
+            if (response.IsSuccessStatusCode)
+            {
+                _isCurrentDeviceClaimed = true;
+                return;
+            }
+
+            _isCurrentDeviceClaimed = false;
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                SessionStatusText.Text =
+                    "Waiting for this PC's visible Agent to finish enrolling.";
+            }
+            else
             {
                 string error = await response.Content.ReadAsStringAsync();
                 SessionStatusText.Text =
@@ -151,6 +175,9 @@ public partial class MainWindow : Window
         _isRefreshing = true;
         try
         {
+            if (!_isCurrentDeviceClaimed)
+                await ClaimCurrentDeviceAsync();
+
             using var request = new HttpRequestMessage(
                 HttpMethod.Get,
                 $"{_serverBaseUrl}/api/devices");
