@@ -5,8 +5,6 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
 using System.IO;
 using System.Windows.Media.Imaging;
 using System.Threading.Tasks;
@@ -14,6 +12,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using MuvieRemote.Console.Models;
+using MuvieRemote.Shared;
 
 namespace MuvieRemote.Console;
 
@@ -23,9 +22,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<ComputerDevice> _filteredDevices = new();
     private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(10) };
     private readonly DispatcherTimer _refreshTimer = new();
-    private readonly string _serverBaseUrl =
-        Environment.GetEnvironmentVariable("MUVIE_SERVER_URL")?.TrimEnd('/')
-        ?? "http://127.0.0.1:5080";
+    private readonly string _serverBaseUrl = LoadServerBaseUrl();
 
     private bool _isRefreshing;
     private string? _requesterToken;
@@ -34,7 +31,8 @@ public partial class MainWindow : Window
     private int _remoteHeight;
     private readonly DispatcherTimer _frameTimer = new();
     private readonly string _requesterDeviceId =
-        "VIEWER-" + Environment.MachineName;
+        DeviceCredentials.GetOrCreateDeviceId();
+    private DateTime _lastMouseSentUtc = DateTime.MinValue;
 
     public MainWindow()
     {
@@ -43,6 +41,7 @@ public partial class MainWindow : Window
         ComputerItems.ItemsSource = _filteredDevices;
         DashboardDevices.ItemsSource = _devices;
         ServerUrlText.Text = _serverBaseUrl;
+        CurrentDeviceIdText.Text = _requesterDeviceId;
         _frameTimer.Interval = TimeSpan.FromMilliseconds(700);
         _frameTimer.Tick += async (_, _) => await RefreshRemoteFrameAsync();
 
@@ -79,34 +78,22 @@ public partial class MainWindow : Window
 
     private async Task EnsureRequesterEnrollmentAsync()
     {
-        string? bootstrapKey =
-            Environment.GetEnvironmentVariable("Muvie__BootstrapKey");
-
-        if (string.IsNullOrWhiteSpace(bootstrapKey))
-            return;
-
         try
         {
-            using var request = new HttpRequestMessage(
-                HttpMethod.Post,
-                $"{_serverBaseUrl}/api/agent/enroll");
-            request.Headers.Add("X-Muvie-Bootstrap-Key", bootstrapKey);
-            request.Content = JsonContent.Create(new
+            _requesterToken = DeviceCredentials.LoadToken();
+            for (int attempt = 0;
+                 string.IsNullOrWhiteSpace(_requesterToken) && attempt < 20;
+                 attempt++)
             {
-                DeviceId = _requesterDeviceId,
-                Name = Environment.MachineName
-            });
-
-            using var response = await _httpClient.SendAsync(request);
-            if (!response.IsSuccessStatusCode)
-                return;
-
-            var result = await response.Content.ReadFromJsonAsync<EnrollmentResponse>();
-            _requesterToken = result?.DeviceToken;
+                await Task.Delay(TimeSpan.FromMilliseconds(500));
+                _requesterToken = DeviceCredentials.LoadToken();
+            }
         }
-        catch
+        catch (Exception ex)
         {
             _requesterToken = null;
+            System.Diagnostics.Debug.WriteLine(
+                $"Could not load this PC's protected Agent token: {ex.Message}");
         }
     }
 
@@ -130,12 +117,7 @@ public partial class MainWindow : Window
             if (!response.IsSuccessStatusCode)
             {
                 foreach (var device in _devices)
-                    if (device.DeviceId.StartsWith("office-", StringComparison.OrdinalIgnoreCase) ||
-                        device.DeviceId.StartsWith("admin-", StringComparison.OrdinalIgnoreCase) ||
-                        device.DeviceId == "server-01")
-                        device.Status = "Online";
-                    else
-                        device.Status = "Offline";
+                    device.Status = "Offline";
                 UpdateStatistics();
                 return;
             }
@@ -177,15 +159,11 @@ public partial class MainWindow : Window
 
             UpdateStatistics();
         }
-        catch
+        catch (Exception ex)
         {
             foreach (var device in _devices)
-                if (device.DeviceId.StartsWith("office-", StringComparison.OrdinalIgnoreCase) ||
-                    device.DeviceId.StartsWith("admin-", StringComparison.OrdinalIgnoreCase) ||
-                    device.DeviceId == "server-01")
-                    device.Status = "Online";
-                else
-                    device.Status = "Offline";
+                device.Status = "Offline";
+            SessionStatusText.Text = $"Cannot reach server: {ex.Message}";
             UpdateStatistics();
         }
         finally
@@ -319,17 +297,34 @@ public partial class MainWindow : Window
             await EnsureRequesterEnrollmentAsync();
         }
 
-        var target = _devices.FirstOrDefault(device =>
-            device.Status.Equals("Online", StringComparison.OrdinalIgnoreCase) &&
-            !device.DeviceId.Equals(_requesterDeviceId, StringComparison.OrdinalIgnoreCase));
-
-        if (target == null)
+        if (string.IsNullOrWhiteSpace(_requesterToken))
         {
             MessageBox.Show(
-                "No enrolled online target is available.",
+                "This PC's Agent is not enrolled yet. Confirm that MUVIE Agent is running and connected to the configured server.",
                 "MUVIE REMOTE",
                 MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        string targetDeviceId = TargetDeviceIdTextBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(targetDeviceId))
+        {
+            MessageBox.Show(
+                "Enter the target PC's device ID.",
+                "MUVIE REMOTE",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        if (targetDeviceId.Equals(_requesterDeviceId, StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show(
+                "You cannot request a session with this PC itself.",
+                "MUVIE REMOTE",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
             return;
         }
 
@@ -342,7 +337,7 @@ public partial class MainWindow : Window
                 new AuthenticationHeaderValue("Bearer", _requesterToken);
             request.Content = JsonContent.Create(new
             {
-                TargetDeviceId = target.DeviceId
+                TargetDeviceId = targetDeviceId
             });
 
             using var response = await _httpClient.SendAsync(request);
@@ -359,6 +354,10 @@ public partial class MainWindow : Window
                 return;
 
             _activeSessionId = session.SessionId;
+            SessionStatusText.Text =
+                $"Request sent to {targetDeviceId}. Waiting for approval on that PC...";
+            RemoteFrame.Source = null;
+            RemoteFrame.Focus();
             _frameTimer.Start();
         }
         catch (Exception ex)
@@ -379,6 +378,46 @@ public partial class MainWindow : Window
 
         try
         {
+            using var statusRequest = new HttpRequestMessage(
+                HttpMethod.Get,
+                $"{_serverBaseUrl}/api/sessions/{_activeSessionId}");
+            statusRequest.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", _requesterToken);
+            using var statusResponse = await _httpClient.SendAsync(statusRequest);
+            if (!statusResponse.IsSuccessStatusCode)
+            {
+                SessionStatusText.Text =
+                    $"Session status unavailable ({(int)statusResponse.StatusCode}).";
+                return;
+            }
+
+            var status = await statusResponse.Content.ReadFromJsonAsync<SessionStatusResponse>();
+            if (status == null)
+                return;
+
+            if (!status.Status.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+            {
+                SessionStatusText.Text = status.Status switch
+                {
+                    "Pending" => "Waiting for the target PC user to approve...",
+                    "Rejected" => "The target PC user declined the request.",
+                    "Expired" => "The session request expired.",
+                    "Ended" => "The remote session ended.",
+                    _ => $"Session status: {status.Status}"
+                };
+
+                if (status.Status is "Rejected" or "Expired" or "Ended")
+                {
+                    _frameTimer.Stop();
+                    _activeSessionId = null;
+                    RemoteFrame.Source = null;
+                }
+
+                return;
+            }
+
+            SessionStatusText.Text = "Connected. Remote session is active.";
+
             using var request = new HttpRequestMessage(
                 HttpMethod.Get,
                 $"{_serverBaseUrl}/api/sessions/{_activeSessionId}/frame");
@@ -405,8 +444,9 @@ public partial class MainWindow : Window
             bitmap.Freeze();
             RemoteFrame.Source = bitmap;
         }
-        catch
+        catch (Exception ex)
         {
+            SessionStatusText.Text = $"Remote session error: {ex.Message}";
         }
     }
 
@@ -417,6 +457,7 @@ public partial class MainWindow : Window
 
     private async void RemoteFrame_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
+        RemoteFrame.Focus();
         await SendRemoteInputAsync("mousedown", e);
     }
 
@@ -500,6 +541,14 @@ public partial class MainWindow : Window
             RemoteFrame.ActualHeight <= 0)
             return;
 
+        if (type == "mousemove")
+        {
+            DateTime now = DateTime.UtcNow;
+            if ((now - _lastMouseSentUtc).TotalMilliseconds < 40)
+                return;
+            _lastMouseSentUtc = now;
+        }
+
         var point = e.GetPosition(RemoteFrame);
         int x = _remoteWidth > 0
             ? (int)(point.X * _remoteWidth / RemoteFrame.ActualWidth)
@@ -553,6 +602,11 @@ public partial class MainWindow : Window
         public string? DeviceToken { get; set; }
     }
 
+    private sealed class SessionStatusResponse
+    {
+        public string Status { get; set; } = "";
+    }
+
     private sealed class CreateSessionResponse
     {
         public Guid SessionId { get; set; }
@@ -571,5 +625,38 @@ public partial class MainWindow : Window
         public string? Name { get; set; }
         public DateTime LastSeenUtc { get; set; }
         public string? Status { get; set; }
+    }
+
+    private static string LoadServerBaseUrl()
+    {
+        string? configured = Environment.GetEnvironmentVariable("MUVIE_SERVER_URL");
+        if (!string.IsNullOrWhiteSpace(configured))
+            return configured.TrimEnd('/');
+
+        string settingsPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MUVIE REMOTE",
+            "server.url.txt");
+        if (!File.Exists(settingsPath))
+        {
+            settingsPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "MuvieRemote",
+                "server.url.txt");
+        }
+
+        return File.Exists(settingsPath)
+            ? File.ReadAllText(settingsPath).Trim().TrimEnd('/')
+            : "http://127.0.0.1:5080";
+    }
+
+    private void CopyDeviceId_Click(object sender, RoutedEventArgs e)
+    {
+        Clipboard.SetText(_requesterDeviceId);
+        MessageBox.Show(
+            "Device ID copied. Share it with the person requesting a session.",
+            "MUVIE REMOTE",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
     }
 }

@@ -68,6 +68,18 @@ if ([string]::IsNullOrWhiteSpace($bootstrapKey)) {
 Set-Content -Path (Join-Path $installRoot "server.url.txt") -Value $serverUrl -NoNewline
 Set-Content -Path (Join-Path $installRoot "bootstrap.key.txt") -Value $bootstrapKey -NoNewline
 
+$identityFolder = Join-Path $env:LOCALAPPDATA "MuvieRemote"
+$deviceIdPath = Join-Path $identityFolder "device.id"
+New-Item -ItemType Directory -Force -Path $identityFolder | Out-Null
+if (-not (Test-Path $deviceIdPath)) {
+    $deviceIdBytes = New-Object byte[] 12
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $rng.GetBytes($deviceIdBytes)
+    $rng.Dispose()
+    $deviceId = "MR-" + [Convert]::ToHexString($deviceIdBytes)
+    Set-Content -Path $deviceIdPath -Value $deviceId -NoNewline
+}
+
 $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 New-Item -Path $runKey -Force | Out-Null
 $agentCommand = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$startLauncher`""

@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using MuvieRemote.Shared;
 
 namespace MuvieRemote.Agent;
 
@@ -38,7 +39,8 @@ public class Worker : BackgroundService
             _configuration["MuvieAgent:ServerUrl"] ?? "";
 
         string deviceId =
-            _configuration["MuvieAgent:DeviceId"] ?? "";
+            _configuration["MuvieAgent:DeviceId"]
+            ?? DeviceCredentials.GetOrCreateDeviceId();
 
         string deviceName =
             _configuration["MuvieAgent:DeviceName"] ?? "";
@@ -52,8 +54,7 @@ public class Worker : BackgroundService
 
         if (string.IsNullOrWhiteSpace(serverUrl) ||
             string.IsNullOrWhiteSpace(deviceId) ||
-            string.IsNullOrWhiteSpace(deviceName) ||
-            string.IsNullOrWhiteSpace(bootstrapKey))
+            string.IsNullOrWhiteSpace(deviceName))
         {
             throw new InvalidOperationException(
                 "MUVIE Agent configuration is incomplete.");
@@ -76,40 +77,72 @@ public class Worker : BackgroundService
             "MUVIE Agent starting for {DeviceName}",
             deviceName);
 
-        // DEVICE ENROLLMENT
+        // Reuse the current user's DPAPI-protected device token when possible.
         try
         {
-            using var enrollmentRequest = new HttpRequestMessage(
-                HttpMethod.Post,
-                $"{serverUrl}/api/agent/enroll");
-
-            enrollmentRequest.Headers.Add(
-                "X-Muvie-Bootstrap-Key",
-                bootstrapKey);
-
-            enrollmentRequest.Content = JsonContent.Create(new
+            try
             {
-                DeviceId = deviceId,
-                Name = deviceName
-            });
+                _deviceToken = DeviceCredentials.LoadToken();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex,
+                    "Stored device credentials could not be opened; enrolling again.");
+                _deviceToken = null;
+            }
 
-            using var enrollmentResponse = await _httpClient.SendAsync(
-                enrollmentRequest,
-                stoppingToken);
+            if (!string.IsNullOrWhiteSpace(_deviceToken))
+            {
+                using var verifyRequest = new HttpRequestMessage(
+                    HttpMethod.Post,
+                    $"{serverUrl}/api/agent/heartbeat");
+                verifyRequest.Headers.Authorization =
+                    new AuthenticationHeaderValue("Bearer", _deviceToken);
+                verifyRequest.Content = JsonContent.Create(new { DeviceId = deviceId });
 
-            enrollmentResponse.EnsureSuccessStatusCode();
+                using var verifyResponse = await _httpClient.SendAsync(
+                    verifyRequest,
+                    stoppingToken);
 
-            var result =
-                await enrollmentResponse.Content
-                    .ReadFromJsonAsync<EnrollResponse>(
-                        cancellationToken: stoppingToken);
-
-            _deviceToken = result?.DeviceToken;
+                if (verifyResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                    _deviceToken = null;
+                else
+                    verifyResponse.EnsureSuccessStatusCode();
+            }
 
             if (string.IsNullOrWhiteSpace(_deviceToken))
             {
-                throw new InvalidOperationException(
-                    "The server did not return a device token.");
+                if (string.IsNullOrWhiteSpace(bootstrapKey))
+                    throw new InvalidOperationException(
+                        "A bootstrap key is required to enroll this device.");
+
+                using var enrollmentRequest = new HttpRequestMessage(
+                    HttpMethod.Post,
+                    $"{serverUrl}/api/agent/enroll");
+                enrollmentRequest.Headers.Add(
+                    "X-Muvie-Bootstrap-Key",
+                    bootstrapKey);
+                enrollmentRequest.Content = JsonContent.Create(new
+                {
+                    DeviceId = deviceId,
+                    Name = deviceName
+                });
+
+                using var enrollmentResponse = await _httpClient.SendAsync(
+                    enrollmentRequest,
+                    stoppingToken);
+                enrollmentResponse.EnsureSuccessStatusCode();
+
+                var result = await enrollmentResponse.Content
+                    .ReadFromJsonAsync<EnrollResponse>(
+                        cancellationToken: stoppingToken);
+                _deviceToken = result?.DeviceToken;
+
+                if (string.IsNullOrWhiteSpace(_deviceToken))
+                    throw new InvalidOperationException(
+                        "The server did not return a device token.");
+
+                DeviceCredentials.SaveToken(_deviceToken);
             }
 
             _logger.LogInformation(

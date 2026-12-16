@@ -20,7 +20,17 @@ $env:MuvieAgent__BootstrapKey = $bootstrapKey
 $env:Muvie__ServerUrl = $serverUrl
 $env:MuvieAgent__ServerUrl = $serverUrl
 $env:MUVIE_SERVER_URL = $serverUrl
-$env:MuvieAgent__DeviceId = "PC-" + [Environment]::MachineName
+$deviceIdPath = Join-Path $env:LOCALAPPDATA "MuvieRemote\device.id"
+if (-not (Test-Path $deviceIdPath)) {
+    $identityFolder = Split-Path -Parent $deviceIdPath
+    New-Item -ItemType Directory -Force -Path $identityFolder | Out-Null
+    $deviceIdBytes = New-Object byte[] 12
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $rng.GetBytes($deviceIdBytes)
+    $rng.Dispose()
+    Set-Content -Path $deviceIdPath -Value ("MR-" + [Convert]::ToHexString($deviceIdBytes)) -NoNewline
+}
+$env:MuvieAgent__DeviceId = (Get-Content $deviceIdPath -Raw).Trim()
 $env:MuvieAgent__DeviceName = [Environment]::MachineName
 $env:MuvieAgent__UnattendedAccess = "false"
 
