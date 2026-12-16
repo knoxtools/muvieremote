@@ -51,6 +51,19 @@ if ([string]::IsNullOrWhiteSpace($serverUrl)) {
     $serverUrl = "http://127.0.0.1:5080"
 }
 $serverUrl = $serverUrl.TrimEnd('/')
+$parsedServerUrl = $null
+if (-not [Uri]::TryCreate(
+        $serverUrl,
+        [UriKind]::Absolute,
+        [ref]$parsedServerUrl) -or
+    $parsedServerUrl.Scheme -notin @("http", "https")) {
+    throw "Enter a valid HTTP or HTTPS MUVIE Server URL."
+}
+
+$isLocalServer = $parsedServerUrl.Host -in @("127.0.0.1", "localhost", "::1")
+if (-not $isLocalServer -and $parsedServerUrl.Scheme -ne "https") {
+    throw "Remote MUVIE Server URLs must use HTTPS. HTTP is allowed only for this PC."
+}
 
 $bootstrapKey = [Microsoft.VisualBasic.Interaction]::InputBox(
     "Enter the shared enrollment bootstrap key. Leave blank to generate a new key for this server.",
@@ -81,22 +94,19 @@ if (-not (Test-Path $deviceIdPath)) {
 }
 
 $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
-New-Item -Path $runKey -Force | Out-Null
-$agentCommand = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$startLauncher`""
-Set-ItemProperty -Path $runKey -Name "MUVIE REMOTE" -Value $agentCommand
+if (Test-Path $runKey) {
+    Remove-ItemProperty -Path $runKey -Name "MUVIE REMOTE" -ErrorAction SilentlyContinue
+}
 
-Start-Process -FilePath "powershell.exe" `
-    -ArgumentList @(
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-WindowStyle",
-        "Hidden",
-        "-File",
-        "`"$startLauncher`""
-    ) `
-    -WindowStyle Hidden
+$agentShortcutPath = Join-Path $startMenu "MUVIE REMOTE Agent.lnk"
+$agentShortcut = $shell.CreateShortcut($agentShortcutPath)
+$agentShortcut.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+$agentShortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$startLauncher`""
+$agentShortcut.WorkingDirectory = $installRoot
+$agentShortcut.Description = "Start the visible MUVIE Agent. Remote support is opt-in and every session requires approval."
+$agentShortcut.Save()
 
 Write-Host ""
 Write-Host "MUVIE REMOTE installed successfully." -ForegroundColor Green
 Write-Host "Installed to: $installRoot"
+Write-Host "The Agent does not auto-start. Use the MUVIE REMOTE Agent shortcut to enable it visibly."

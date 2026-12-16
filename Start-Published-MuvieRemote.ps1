@@ -14,8 +14,15 @@ $bootstrapKey = if (Test-Path $bootstrapKeyFile) {
 } else {
     throw "MUVIE REMOTE bootstrap key is missing."
 }
+$adminSetupCodeFile = Join-Path $root "admin-setup-code.txt"
+$adminSetupCode = if (Test-Path $adminSetupCodeFile) {
+    (Get-Content $adminSetupCodeFile -Raw).Trim()
+} else {
+    $env:Muvie__AdminSetupCode
+}
 
 $env:Muvie__BootstrapKey = $bootstrapKey
+$env:Muvie__AdminSetupCode = $adminSetupCode
 $env:MuvieAgent__BootstrapKey = $bootstrapKey
 $env:Muvie__ServerUrl = $serverUrl
 $env:MuvieAgent__ServerUrl = $serverUrl
@@ -38,13 +45,12 @@ $uri = [Uri]$serverUrl
 $isLocalServer = $uri.Host -in @("127.0.0.1","localhost","::1")
 if ($isLocalServer) {
     Start-Process -FilePath (Join-Path $root "Server\MuvieRemote.Server.exe") `
-        -ArgumentList "--urls http://0.0.0.0:5080" `
+        -ArgumentList "--urls http://127.0.0.1:5080" `
         -WorkingDirectory (Join-Path $root "Server") `
-        -WindowStyle Hidden
+        -WindowStyle Normal
 
     Start-Sleep -Seconds 3
 }
 
 Start-Process -FilePath (Join-Path $root "Agent\MuvieRemote.Agent.exe") `
-    -WorkingDirectory (Join-Path $root "Agent") `
-    -WindowStyle Hidden
+    -WorkingDirectory (Join-Path $root "Agent")

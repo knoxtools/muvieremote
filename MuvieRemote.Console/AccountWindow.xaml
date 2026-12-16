@@ -1,0 +1,67 @@
+<Window x:Class="MuvieRemote.Console.AccountWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MUVIE REMOTE - Account"
+        Height="610" Width="450"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="#070B14"
+        Foreground="White">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#17243A"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#101B2D"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#293B55"/>
+            <Setter Property="Padding" Value="10,8"/>
+        </Style>
+        <Style TargetType="PasswordBox">
+            <Setter Property="Background" Value="#101B2D"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#293B55"/>
+            <Setter Property="Padding" Value="10,8"/>
+        </Style>
+    </Window.Resources>
+    <Border Padding="32">
+        <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="MUVIE REMOTE" Foreground="#43A5FF"
+                       FontSize="13" FontWeight="Bold"/>
+            <TextBlock x:Name="HeadingText" Text="Sign in to your account"
+                       FontSize="25" FontWeight="SemiBold" Margin="0,10,0,24"/>
+
+            <StackPanel x:Name="DisplayNameRow" Visibility="Collapsed">
+                <TextBlock Text="NAME" Foreground="#8191A8" FontSize="10" Margin="0,0,0,6"/>
+                <TextBox x:Name="DisplayNameTextBox" Margin="0,0,0,15"/>
+            </StackPanel>
+
+            <TextBlock Text="EMAIL" Foreground="#8191A8" FontSize="10" Margin="0,0,0,6"/>
+            <TextBox x:Name="EmailTextBox" Margin="0,0,0,15"/>
+
+            <TextBlock Text="PASSWORD" Foreground="#8191A8" FontSize="10" Margin="0,0,0,6"/>
+            <PasswordBox x:Name="PasswordBox" Margin="0,0,0,15"/>
+
+            <StackPanel x:Name="AdminSetupRow" Visibility="Collapsed">
+                <TextBlock Text="ONE-TIME ADMIN SETUP CODE (OPTIONAL)"
+                           Foreground="#8191A8" FontSize="10" Margin="0,0,0,6"/>
+                <TextBox x:Name="AdminSetupCodeTextBox" Margin="0,0,0,15"/>
+            </StackPanel>
+
+            <TextBlock x:Name="ErrorText" Foreground="#FF8A8A"
+                       TextWrapping="Wrap" Margin="0,0,0,12"/>
+            <Button x:Name="SubmitButton" Content="Sign in"
+                    Background="#2878E8" Click="Submit_Click"/>
+            <Button x:Name="ToggleModeButton" Content="Create an account"
+                    Background="Transparent" Foreground="#8FBFFF"
+                    Margin="0,8,0,0" Click="ToggleMode_Click"/>
+            <TextBlock Text="Remote sessions always require approval on the target PC."
+                       Foreground="#8393AA" TextWrapping="Wrap"
+                       FontSize="11" Margin="0,22,0,0"/>
+        </StackPanel>
+    </Border>
+</Window>

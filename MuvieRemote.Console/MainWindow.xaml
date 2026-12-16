@@ -68,8 +68,9 @@
                 </StackPanel>
                 <Border DockPanel.Dock="Bottom" Margin="20,10" Padding="12" Background="#111D30" CornerRadius="8">
                     <StackPanel>
-                        <TextBlock Text="Alex Morgan" Foreground="White" FontWeight="SemiBold"/>
-                        <TextBlock Text="Organization Admin" Foreground="#8393AA" FontSize="11" Margin="0,3,0,0"/>
+                        <TextBlock x:Name="SignedInNameText" Text="Not signed in" Foreground="White" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="SignedInRoleText" Text="" Foreground="#8393AA" FontSize="11" Margin="0,3,0,0"/>
+                        <TextBlock x:Name="PersonalAccountIdText" Text="" Foreground="#43A5FF" FontSize="10" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
             </DockPanel>
@@ -101,8 +102,8 @@
                     <StackPanel x:Name="DashboardPage">
                         <Grid>
                             <StackPanel>
-                                <TextBlock Text="Good morning, Alex" Foreground="White" FontSize="28" FontWeight="Bold"/>
-                                <TextBlock Text="Monitor your infrastructure and remote activity." Foreground="#8393AA" Margin="0,7,0,0"/>
+                                <TextBlock x:Name="WelcomeText" Text="Welcome" Foreground="White" FontSize="28" FontWeight="Bold"/>
+                                <TextBlock Text="Monitor your authorized devices and remote activity." Foreground="#8393AA" Margin="0,7,0,0"/>
                             </StackPanel>
                             <Button Content="+  Add Computer" Background="#2878E8" HorizontalAlignment="Right"
                                     Padding="16,11" Click="AddComputer_Click"/>
@@ -132,7 +133,7 @@
                             </Border>
                             <Border Background="#111D30" BorderBrush="#213149" BorderThickness="1" CornerRadius="10" Padding="20" Margin="10,0,0,0">
                                 <StackPanel><TextBlock Text="ACTIVE SESSIONS" Foreground="#8191A8" FontSize="10"/>
-                                    <TextBlock Text="2" Foreground="#43A5FF" FontSize="34" FontWeight="Bold" Margin="0,10,0,0"/></StackPanel>
+                                    <TextBlock x:Name="ActiveSessionsText" Text="0" Foreground="#43A5FF" FontSize="34" FontWeight="Bold" Margin="0,10,0,0"/></StackPanel>
                             </Border>
                         </UniformGrid>
 
@@ -223,6 +224,34 @@
                                         Click="StartRemoteViewer_Click"/>
                             </Grid>
                         </Border>
+                        <TextBlock Text="Authorized Sessions" Foreground="White"
+                                   FontSize="17" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                        <ItemsControl x:Name="SessionItems">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#101A2B" BorderBrush="#213149"
+                                            BorderThickness="1" CornerRadius="8"
+                                            Padding="12" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Summary}" Foreground="White"
+                                                           FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Details}" Foreground="#8393AA"
+                                                           FontSize="10" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="Open"
+                                                    Tag="{Binding SessionId}"
+                                                    Background="#2878E8" VerticalAlignment="Center"
+                                                    Click="ConnectSession_Click"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <Border Background="#080D17" BorderBrush="#213149" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,12,0,0" Height="420">
                             <Grid>
                                 <Image x:Name="RemoteFrame" Stretch="Uniform"

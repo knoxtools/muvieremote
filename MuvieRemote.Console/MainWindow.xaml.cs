@@ -20,13 +20,17 @@ public partial class MainWindow : Window
 {
     private readonly ObservableCollection<ComputerDevice> _devices = new();
     private readonly ObservableCollection<ComputerDevice> _filteredDevices = new();
+    private readonly ObservableCollection<SessionListItem> _sessions = new();
     private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(10) };
     private readonly DispatcherTimer _refreshTimer = new();
     private readonly string _serverBaseUrl = LoadServerBaseUrl();
 
     private bool _isRefreshing;
-    private string? _requesterToken;
+    private string? _deviceToken;
+    private string? _accountToken;
+    private AccountAuthResponse? _account;
     private Guid? _activeSessionId;
+    private bool _activeSessionCanControl;
     private int _remoteWidth;
     private int _remoteHeight;
     private readonly DispatcherTimer _frameTimer = new();
@@ -40,19 +44,39 @@ public partial class MainWindow : Window
 
         ComputerItems.ItemsSource = _filteredDevices;
         DashboardDevices.ItemsSource = _devices;
+        SessionItems.ItemsSource = _sessions;
         ServerUrlText.Text = _serverBaseUrl;
         CurrentDeviceIdText.Text = _requesterDeviceId;
         _frameTimer.Interval = TimeSpan.FromMilliseconds(700);
         _frameTimer.Tick += async (_, _) => await RefreshRemoteFrameAsync();
 
-        LoadDevices();
-
         Loaded += async (_, _) =>
         {
             await EnsureRequesterEnrollmentAsync();
+            var accountWindow = new AccountWindow(_serverBaseUrl) { Owner = this };
+            if (accountWindow.ShowDialog() != true ||
+                accountWindow.Account == null)
+            {
+                Close();
+                return;
+            }
+
+            _account = accountWindow.Account;
+            _accountToken = _account.AccessToken;
+            SignedInNameText.Text = _account.DisplayName;
+            SignedInRoleText.Text = _account.Role;
+            PersonalAccountIdText.Text = _account.PersonalId;
+            WelcomeText.Text = $"Welcome, {_account.DisplayName}";
+
+            await ClaimCurrentDeviceAsync();
             await RefreshServerDevicesAsync();
+            await RefreshServerSessionsAsync();
             _refreshTimer.Interval = TimeSpan.FromSeconds(10);
-            _refreshTimer.Tick += async (_, _) => await RefreshServerDevicesAsync();
+            _refreshTimer.Tick += async (_, _) =>
+            {
+                await RefreshServerDevicesAsync();
+                await RefreshServerSessionsAsync();
+            };
             _refreshTimer.Start();
         };
 
@@ -64,42 +88,64 @@ public partial class MainWindow : Window
         };
     }
 
-    private void LoadDevices()
-    {
-        _devices.Clear();
-        var savedDevices = DeviceStore.Load();
-
-        foreach (var device in savedDevices)
-            _devices.Add(device);
-
-        ApplyFilters();
-        UpdateStatistics();
-    }
-
     private async Task EnsureRequesterEnrollmentAsync()
     {
         try
         {
-            _requesterToken = DeviceCredentials.LoadToken();
+            _deviceToken = DeviceCredentials.LoadToken();
             for (int attempt = 0;
-                 string.IsNullOrWhiteSpace(_requesterToken) && attempt < 20;
+                 string.IsNullOrWhiteSpace(_deviceToken) && attempt < 20;
                  attempt++)
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(500));
-                _requesterToken = DeviceCredentials.LoadToken();
+                _deviceToken = DeviceCredentials.LoadToken();
             }
         }
         catch (Exception ex)
         {
-            _requesterToken = null;
+            _deviceToken = null;
             System.Diagnostics.Debug.WriteLine(
                 $"Could not load this PC's protected Agent token: {ex.Message}");
         }
     }
 
+    private async Task ClaimCurrentDeviceAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_deviceToken) ||
+            string.IsNullOrWhiteSpace(_accountToken))
+        {
+            SessionStatusText.Text =
+                "This PC's Agent is offline; account access is read-only here.";
+            return;
+        }
+
+        try
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                $"{_serverBaseUrl}/api/devices/claim");
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", _accountToken);
+            request.Headers.Add("X-Muvie-Device-Token", _deviceToken);
+            request.Content = JsonContent.Create(new { DeviceId = _requesterDeviceId });
+
+            using var response = await _httpClient.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                string error = await response.Content.ReadAsStringAsync();
+                SessionStatusText.Text =
+                    $"Could not link this PC to your account: {error}";
+            }
+        }
+        catch (Exception ex)
+        {
+            SessionStatusText.Text = $"Could not link this PC: {ex.Message}";
+        }
+    }
+
     private async Task RefreshServerDevicesAsync()
     {
-        if (_isRefreshing)
+        if (_isRefreshing || string.IsNullOrWhiteSpace(_accountToken))
             return;
 
         _isRefreshing = true;
@@ -108,9 +154,8 @@ public partial class MainWindow : Window
             using var request = new HttpRequestMessage(
                 HttpMethod.Get,
                 $"{_serverBaseUrl}/api/devices");
-            if (!string.IsNullOrWhiteSpace(_requesterToken))
-                request.Headers.Authorization =
-                    new AuthenticationHeaderValue("Bearer", _requesterToken);
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", _accountToken);
 
             using var response = await _httpClient.SendAsync(request);
 
@@ -125,6 +170,18 @@ public partial class MainWindow : Window
             var serverDevices = await response.Content.ReadFromJsonAsync<List<ServerDeviceDto>>();
             if (serverDevices == null)
                 return;
+
+            var visibleDeviceIds = new HashSet<string>(
+                serverDevices
+                    .Where(device => !string.IsNullOrWhiteSpace(device.DeviceId))
+                    .Select(device => device.DeviceId!),
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var staleDevice in _devices
+                         .Where(device => !visibleDeviceIds.Contains(device.DeviceId))
+                         .ToArray())
+            {
+                _devices.Remove(staleDevice);
+            }
 
             foreach (var device in _devices)
                 device.Status = "Offline";
@@ -146,14 +203,16 @@ public partial class MainWindow : Window
                         Description = "Registered MUVIE Agent",
                         OperatingSystem = "Windows",
                         Status = "Offline",
+                        AssignedUser = serverDevice.OwnerPersonalId ?? "Unclaimed",
                         LastSeenUtc = serverDevice.LastSeenUtc
                     };
                     _devices.Add(existingDevice);
-                    DeviceStore.Save(existingDevice);
                 }
 
                 existingDevice.Name = serverDevice.Name ?? existingDevice.Name;
                 existingDevice.Status = serverDevice.Status ?? "Offline";
+                existingDevice.AssignedUser =
+                    serverDevice.OwnerPersonalId ?? "Unclaimed";
                 existingDevice.LastSeenUtc = serverDevice.LastSeenUtc;
             }
 
@@ -169,6 +228,47 @@ public partial class MainWindow : Window
         finally
         {
             _isRefreshing = false;
+        }
+    }
+
+    private async Task RefreshServerSessionsAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_accountToken))
+            return;
+
+        try
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Get,
+                $"{_serverBaseUrl}/api/sessions");
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", _accountToken);
+
+            using var response = await _httpClient.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+                return;
+
+            var sessions =
+                await response.Content.ReadFromJsonAsync<List<ServerSessionDto>>();
+            if (sessions == null)
+                return;
+
+            _sessions.Clear();
+            foreach (var session in sessions)
+            {
+                _sessions.Add(new SessionListItem(
+                    session.SessionId,
+                    $"{session.RequesterName}  →  {session.TargetName}",
+                    $"{session.Status}  •  {session.TargetDeviceId}",
+                    session.CanControl));
+            }
+
+            ActiveSessionsText.Text = sessions.Count(session =>
+                session.Status is "Pending" or "Approved").ToString();
+        }
+        catch (Exception ex)
+        {
+            SessionStatusText.Text = $"Could not load sessions: {ex.Message}";
         }
     }
 
@@ -292,15 +392,16 @@ public partial class MainWindow : Window
 
     private async void StartRemoteViewer_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(_requesterToken))
+        if (string.IsNullOrWhiteSpace(_deviceToken))
         {
             await EnsureRequesterEnrollmentAsync();
         }
 
-        if (string.IsNullOrWhiteSpace(_requesterToken))
+        if (string.IsNullOrWhiteSpace(_deviceToken) ||
+            string.IsNullOrWhiteSpace(_accountToken))
         {
             MessageBox.Show(
-                "This PC's Agent is not enrolled yet. Confirm that MUVIE Agent is running and connected to the configured server.",
+                "Sign in and confirm that this PC's MUVIE Agent is running and connected to the configured server.",
                 "MUVIE REMOTE",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
@@ -334,9 +435,10 @@ public partial class MainWindow : Window
                 HttpMethod.Post,
                 $"{_serverBaseUrl}/api/sessions");
             request.Headers.Authorization =
-                new AuthenticationHeaderValue("Bearer", _requesterToken);
+                new AuthenticationHeaderValue("Bearer", _accountToken);
             request.Content = JsonContent.Create(new
             {
+                RequesterDeviceId = _requesterDeviceId,
                 TargetDeviceId = targetDeviceId
             });
 
@@ -354,6 +456,7 @@ public partial class MainWindow : Window
                 return;
 
             _activeSessionId = session.SessionId;
+            _activeSessionCanControl = true;
             SessionStatusText.Text =
                 $"Request sent to {targetDeviceId}. Waiting for approval on that PC...";
             RemoteFrame.Source = null;
@@ -370,10 +473,22 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ConnectSession_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: SessionListItem session })
+            return;
+
+        _activeSessionId = session.SessionId;
+        _activeSessionCanControl = session.CanControl;
+        RemoteFrame.Source = null;
+        SessionStatusText.Text = $"Opening session with {session.Summary}...";
+        _frameTimer.Start();
+    }
+
     private async Task RefreshRemoteFrameAsync()
     {
         if (_activeSessionId == null ||
-            string.IsNullOrWhiteSpace(_requesterToken))
+            string.IsNullOrWhiteSpace(_accountToken))
             return;
 
         try
@@ -382,7 +497,7 @@ public partial class MainWindow : Window
                 HttpMethod.Get,
                 $"{_serverBaseUrl}/api/sessions/{_activeSessionId}");
             statusRequest.Headers.Authorization =
-                new AuthenticationHeaderValue("Bearer", _requesterToken);
+                new AuthenticationHeaderValue("Bearer", _accountToken);
             using var statusResponse = await _httpClient.SendAsync(statusRequest);
             if (!statusResponse.IsSuccessStatusCode)
             {
@@ -410,6 +525,7 @@ public partial class MainWindow : Window
                 {
                     _frameTimer.Stop();
                     _activeSessionId = null;
+                    _activeSessionCanControl = false;
                     RemoteFrame.Source = null;
                 }
 
@@ -422,7 +538,7 @@ public partial class MainWindow : Window
                 HttpMethod.Get,
                 $"{_serverBaseUrl}/api/sessions/{_activeSessionId}/frame");
             request.Headers.Authorization =
-                new AuthenticationHeaderValue("Bearer", _requesterToken);
+                new AuthenticationHeaderValue("Bearer", _accountToken);
             using var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode)
                 return;
@@ -481,7 +597,8 @@ public partial class MainWindow : Window
         System.Windows.Input.Key key)
     {
         if (_activeSessionId == null ||
-            string.IsNullOrWhiteSpace(_requesterToken))
+            string.IsNullOrWhiteSpace(_accountToken) ||
+            !_activeSessionCanControl)
             return;
 
         int virtualKey = System.Windows.Input.KeyInterop.VirtualKeyFromKey(key);
@@ -492,7 +609,7 @@ public partial class MainWindow : Window
                 HttpMethod.Post,
                 $"{_serverBaseUrl}/api/sessions/{_activeSessionId}/input");
             request.Headers.Authorization =
-                new AuthenticationHeaderValue("Bearer", _requesterToken);
+                new AuthenticationHeaderValue("Bearer", _accountToken);
             request.Content = JsonContent.Create(new
             {
                 Type = type,
@@ -500,17 +617,33 @@ public partial class MainWindow : Window
                 Y = 0,
                 Data = virtualKey.ToString()
             });
-            await _httpClient.SendAsync(request);
+            using var response = await _httpClient.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                SessionStatusText.Text =
+                    $"Remote key input was rejected ({(int)response.StatusCode}).";
+                if (response.StatusCode is System.Net.HttpStatusCode.Forbidden or
+                    System.Net.HttpStatusCode.Unauthorized or
+                    System.Net.HttpStatusCode.Conflict)
+                {
+                    _activeSessionCanControl = false;
+                }
+            }
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            SessionStatusText.Text = $"Remote key input failed: {ex.Message}";
+        }
+        catch (TaskCanceledException ex)
+        {
+            SessionStatusText.Text = $"Remote key input timed out: {ex.Message}";
         }
     }
 
     private async void DisconnectRemoteSession_Click(object sender, RoutedEventArgs e)
     {
         if (_activeSessionId == null ||
-            string.IsNullOrWhiteSpace(_requesterToken))
+            string.IsNullOrWhiteSpace(_accountToken))
             return;
 
         try
@@ -519,16 +652,30 @@ public partial class MainWindow : Window
                 HttpMethod.Post,
                 $"{_serverBaseUrl}/api/sessions/{_activeSessionId}/end");
             request.Headers.Authorization =
-                new AuthenticationHeaderValue("Bearer", _requesterToken);
-            await _httpClient.SendAsync(request);
+                new AuthenticationHeaderValue("Bearer", _accountToken);
+            using var response = await _httpClient.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                SessionStatusText.Text =
+                    $"Could not disconnect the session ({(int)response.StatusCode}).";
+                return;
+            }
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            SessionStatusText.Text = $"Could not disconnect the session: {ex.Message}";
+            return;
+        }
+        catch (TaskCanceledException ex)
+        {
+            SessionStatusText.Text = $"Disconnect timed out: {ex.Message}";
+            return;
         }
 
         _frameTimer.Stop();
         RemoteFrame.Source = null;
         _activeSessionId = null;
+        _activeSessionCanControl = false;
     }
 
     private async Task SendRemoteInputAsync(
@@ -536,7 +683,8 @@ public partial class MainWindow : Window
         System.Windows.Input.MouseEventArgs e)
     {
         if (_activeSessionId == null ||
-            string.IsNullOrWhiteSpace(_requesterToken) ||
+            string.IsNullOrWhiteSpace(_accountToken) ||
+            !_activeSessionCanControl ||
             RemoteFrame.ActualWidth <= 0 ||
             RemoteFrame.ActualHeight <= 0)
             return;
@@ -563,7 +711,7 @@ public partial class MainWindow : Window
                 HttpMethod.Post,
                 $"{_serverBaseUrl}/api/sessions/{_activeSessionId}/input");
             request.Headers.Authorization =
-                new AuthenticationHeaderValue("Bearer", _requesterToken);
+                new AuthenticationHeaderValue("Bearer", _accountToken);
             request.Content = JsonContent.Create(new
             {
                 Type = type,
@@ -571,10 +719,26 @@ public partial class MainWindow : Window
                 Y = y,
                 Data = (string?)null
             });
-            await _httpClient.SendAsync(request);
+            using var response = await _httpClient.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                SessionStatusText.Text =
+                    $"Remote mouse input was rejected ({(int)response.StatusCode}).";
+                if (response.StatusCode is System.Net.HttpStatusCode.Forbidden or
+                    System.Net.HttpStatusCode.Unauthorized or
+                    System.Net.HttpStatusCode.Conflict)
+                {
+                    _activeSessionCanControl = false;
+                }
+            }
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            SessionStatusText.Text = $"Remote mouse input failed: {ex.Message}";
+        }
+        catch (TaskCanceledException ex)
+        {
+            SessionStatusText.Text = $"Remote mouse input timed out: {ex.Message}";
         }
     }
 
@@ -625,7 +789,25 @@ public partial class MainWindow : Window
         public string? Name { get; set; }
         public DateTime LastSeenUtc { get; set; }
         public string? Status { get; set; }
+        public string? OwnerPersonalId { get; set; }
     }
+
+    private sealed class ServerSessionDto
+    {
+        public Guid SessionId { get; set; }
+        public string RequesterName { get; set; } = "";
+        public string RequesterDeviceId { get; set; } = "";
+        public string TargetDeviceId { get; set; } = "";
+        public string TargetName { get; set; } = "";
+        public string Status { get; set; } = "";
+        public bool CanControl { get; set; }
+    }
+
+    private sealed record SessionListItem(
+        Guid SessionId,
+        string Summary,
+        string Details,
+        bool CanControl);
 
     private static string LoadServerBaseUrl()
     {

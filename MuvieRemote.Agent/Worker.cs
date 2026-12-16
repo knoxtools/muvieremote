@@ -17,7 +17,6 @@ public class Worker : BackgroundService
     private readonly HttpClient _httpClient;
 
     private string? _deviceToken;
-    private bool _remoteCursorHidden;
 
     public Worker(
         ILogger<Worker> logger,
@@ -76,6 +75,22 @@ public class Worker : BackgroundService
         _logger.LogInformation(
             "MUVIE Agent starting for {DeviceName}",
             deviceName);
+
+        bool enableSupport = await Task.Run(
+            () => MessageBox.Show(
+                $"Enable MUVIE remote support on {deviceName}?\n\n" +
+                "The Agent will remain visible while running. " +
+                "Every remote session requires approval on this PC.",
+                "MUVIE REMOTE - Enable Remote Support",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Information,
+                MessageBoxDefaultButton.Button2) == DialogResult.Yes,
+            stoppingToken);
+        if (!enableSupport)
+        {
+            _logger.LogInformation("Remote support was not enabled by the local user.");
+            return;
+        }
 
         // Reuse the current user's DPAPI-protected device token when possible.
         try
@@ -388,17 +403,6 @@ public class Worker : BackgroundService
                         .ReadFromJsonAsync<List<ApprovedSessionResponse>>(cancellationToken: stoppingToken)
                     ?? new List<ApprovedSessionResponse>();
 
-                if (approvedSessions.Count > 0 && !_remoteCursorHidden)
-                {
-                    ShowCursor(false);
-                    _remoteCursorHidden = true;
-                }
-                else if (approvedSessions.Count == 0 && _remoteCursorHidden)
-                {
-                    ShowCursor(true);
-                    _remoteCursorHidden = false;
-                }
-
                 foreach (var session in approvedSessions)
                 {
                     try
@@ -514,16 +518,8 @@ public class Worker : BackgroundService
     private static extern void keybd_event(
         byte bVk, byte bScan, uint dwFlags, int dwExtraInfo);
 
-    [DllImport("user32.dll")]
-    private static extern int ShowCursor(bool bShow);
-
     public override void Dispose()
     {
-        if (_remoteCursorHidden)
-        {
-            ShowCursor(true);
-            _remoteCursorHidden = false;
-        }
         _httpClient.Dispose();
         base.Dispose();
     }
