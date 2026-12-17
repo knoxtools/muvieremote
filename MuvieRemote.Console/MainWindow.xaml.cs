@@ -978,9 +978,12 @@ public partial class MainWindow : Window
                 "server.url.txt");
         }
 
-        return File.Exists(settingsPath)
+        string serverUrl = File.Exists(settingsPath)
             ? File.ReadAllText(settingsPath).Trim().TrimEnd('/')
-            : "http://127.0.0.1:5080";
+            : "";
+        return !string.IsNullOrWhiteSpace(serverUrl)
+            ? serverUrl
+            : "https://muvie-remote-server-production.up.railway.app";
     }
 
     private void CopyDeviceId_Click(object sender, RoutedEventArgs e)
