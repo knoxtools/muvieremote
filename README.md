@@ -20,6 +20,7 @@ Device IDs are generated once per Windows user profile and remain stable on that
 - An Admin account can see every enrolled PC and session and can open or control approved sessions. Admin access never bypasses the target PC's approval prompt.
 - New users can select **Create an account** and sign up without an Admin setup code. They should leave that optional field blank to create a standard account.
 - The initial Admin is created by entering the server's one-time setup code in the account creation form. Configure `Muvie__AdminSetupCode` in the server process environment, or place the code in `admin-setup-code.txt` next to the server startup script. Keep this value on the server only and give it to the initial Admin through a trusted channel. The code is consumed once and that state is persisted.
+- An Admin can promote an existing account from the Dashboard's **Admin Account Management** panel. The promoted user must sign in again before the new role appears in their dashboard.
 - Account passwords are stored as salted PBKDF2 hashes. Account access tokens expire after 12 hours and require signing in again after the application restarts.
 - Server account, device and device-owner records are stored in `%LOCALAPPDATA%\MuvieRemote\server-state.json` by default. Active sessions and account tokens are held in memory and end when the server restarts.
 

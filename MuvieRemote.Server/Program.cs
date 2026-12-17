@@ -357,6 +357,61 @@ app.MapGet("/api/auth/me", (HttpContext context) =>
     });
 });
 
+app.MapPost("/api/admin/accounts/promote", (
+    HttpContext context,
+    PromoteAccountRequest request) =>
+{
+    if (!TryAuthenticateAccount(context, out var admin))
+        return Results.Unauthorized();
+
+    if (!IsAdmin(admin!))
+    {
+        return Results.Json(new
+        {
+            message = "Only Admin accounts can promote users."
+        }, statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    string email = request.Email?.Trim() ?? "";
+    if (email.Length is < 5 or > 254 || !email.Contains('@'))
+    {
+        return Results.BadRequest(new { message = "Enter a valid account email." });
+    }
+
+    AccountRecord? targetAccount;
+    bool changed = false;
+    lock (stateLock)
+    {
+        targetAccount = accounts.Values.FirstOrDefault(account =>
+            account.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
+        if (targetAccount == null)
+            return Results.NotFound(new { message = "No account exists with that email." });
+
+        if (!IsAdmin(targetAccount))
+        {
+            targetAccount = targetAccount with { Role = "Admin" };
+            accounts[targetAccount.Id] = targetAccount;
+            SavePersistentState();
+            changed = true;
+        }
+    }
+
+    if (changed)
+    {
+        app.Logger.LogInformation(
+            "Admin account {AdminAccountId} promoted account {TargetAccountId}",
+            admin!.Id,
+            targetAccount.Id);
+    }
+
+    return Results.Ok(new
+    {
+        email = targetAccount.Email,
+        role = targetAccount.Role,
+        changed
+    });
+});
+
 // AGENT ENROLLMENT
 app.MapPost("/api/agent/enroll", (
     HttpContext context,
@@ -948,6 +1003,8 @@ record LoginRequest(
     string? Password
 );
 
+record PromoteAccountRequest(string? Email);
+
 record SessionDecisionRequest(
     bool Approved
 );
@@ -1017,3 +1074,5 @@ record FrameRecord(
     int Height,
     DateTime CapturedUtc
 );
+
+public partial class Program { }

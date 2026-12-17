@@ -122,6 +122,36 @@
                             </Grid>
                         </Border>
 
+                        <Border x:Name="AdminAccountManagementPanel"
+                                Visibility="Collapsed"
+                                Background="#101A2B" BorderBrush="#213149" BorderThickness="1"
+                                CornerRadius="8" Padding="14" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="ADMIN ACCOUNT MANAGEMENT"
+                                           Foreground="#8191A8" FontSize="10"/>
+                                <TextBlock Text="Promoting an account grants Admin access to all PCs and sessions. Target-PC approval is still required for remote sessions."
+                                           Foreground="#A9B6C8" Margin="0,6,0,10"
+                                           TextWrapping="Wrap"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="AccountPromotionEmailTextBox"
+                                             Margin="0,0,10,0"
+                                             ToolTip="Email address of an existing account"/>
+                                    <Button x:Name="PromoteAccountButton"
+                                            Grid.Column="1"
+                                            Content="Promote to Admin"
+                                            Background="#8A5A18"
+                                            Click="PromoteAccount_Click"/>
+                                </Grid>
+                                <TextBlock x:Name="AccountPromotionStatusText"
+                                           Foreground="#8393AA" Margin="0,8,0,0"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
                         <UniformGrid Columns="3" Margin="0,24,0,22">
                             <Border Background="#111D30" BorderBrush="#213149" BorderThickness="1" CornerRadius="10" Padding="20" Margin="0,0,10,0">
                                 <StackPanel><TextBlock Text="TOTAL COMPUTERS" Foreground="#8191A8" FontSize="10"/>

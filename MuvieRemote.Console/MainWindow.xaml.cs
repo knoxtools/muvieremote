@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using System.IO;
 using System.Windows.Media.Imaging;
 using System.Threading.Tasks;
@@ -68,6 +69,10 @@ public partial class MainWindow : Window
             SignedInRoleText.Text = _account.Role;
             PersonalAccountIdText.Text = _account.PersonalId;
             WelcomeText.Text = $"Welcome, {_account.DisplayName}";
+            AdminAccountManagementPanel.Visibility =
+                _account.Role.Equals("Admin", StringComparison.OrdinalIgnoreCase)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
 
             await RefreshServerDevicesAsync();
             await RefreshServerSessionsAsync();
@@ -304,6 +309,90 @@ public partial class MainWindow : Window
         TotalComputersText.Text = _devices.Count.ToString();
         OnlineComputersText.Text = _devices.Count(d =>
             d.Status.Equals("Online", StringComparison.OrdinalIgnoreCase)).ToString();
+    }
+
+    private async void PromoteAccount_Click(object sender, RoutedEventArgs e)
+    {
+        string email = AccountPromotionEmailTextBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            AccountPromotionStatusText.Text = "Enter an account email.";
+            return;
+        }
+
+        if (!string.Equals(
+                _account?.Role,
+                "Admin",
+                StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(_accountToken))
+        {
+            AccountPromotionStatusText.Text =
+                "Sign in with an Admin account to promote users.";
+            return;
+        }
+
+        MessageBoxResult confirmation = MessageBox.Show(
+            this,
+            $"Promote {email} to Admin? This grants access to all PCs and sessions.",
+            "Confirm Admin promotion",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (confirmation != MessageBoxResult.Yes)
+            return;
+
+        PromoteAccountButton.IsEnabled = false;
+        AccountPromotionStatusText.Text = "Updating account role...";
+        try
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                $"{_serverBaseUrl}/api/admin/accounts/promote");
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", _accountToken);
+            request.Content = JsonContent.Create(new { Email = email });
+
+            using var response = await _httpClient.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                string body = await response.Content.ReadAsStringAsync();
+                AccountPromotionStatusText.Text =
+                    ReadServerMessage(body) ??
+                    $"The server rejected the request ({(int)response.StatusCode}).";
+                return;
+            }
+
+            AccountPromotionStatusText.Text =
+                $"{email} now has the Admin role. They must sign in again to refresh their access.";
+        }
+        catch (HttpRequestException ex)
+        {
+            AccountPromotionStatusText.Text =
+                $"Could not update the account role: {ex.Message}";
+        }
+        catch (TaskCanceledException)
+        {
+            AccountPromotionStatusText.Text =
+                "The account role request timed out. Check the account before retrying.";
+        }
+        finally
+        {
+            PromoteAccountButton.IsEnabled = true;
+        }
+    }
+
+    private static string? ReadServerMessage(string responseBody)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(responseBody);
+            if (document.RootElement.TryGetProperty("message", out var message))
+                return message.GetString();
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
     }
 
     private async void AddComputer_Click(object sender, RoutedEventArgs e)
