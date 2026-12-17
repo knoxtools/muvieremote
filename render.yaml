@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: muvie-remote-server
+    runtime: docker
+    plan: 0.5c-512mb
+    dockerfilePath: ./MuvieRemote.Server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: ASPNETCORE_URLS
+        value: http://0.0.0.0:10000
+      - key: Muvie__StateFile
+        value: /var/data/server-state.json
+      - key: Muvie__BootstrapKey
+        sync: false
+      - key: Muvie__AdminSetupCode
+        sync: false
+    disk:
+      name: muvie-remote-state
+      mountPath: /var/data
+      sizeGB: 1

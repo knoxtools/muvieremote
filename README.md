@@ -25,3 +25,16 @@ Device IDs are generated once per Windows user profile and remain stable on that
 ## Network and security
 
 The server and Agents must be able to reach one another; the server's bootstrap enrollment key must match on enrolled PCs. The local development server binds only to loopback, and the installer rejects non-local HTTP URLs. Server state uses JSON-file persistence. A public deployment still requires a configured HTTPS host and production-grade hosting and data protection. Do not expose the development server directly to the public internet.
+
+## Deploy the Server to Render
+
+The repository includes a Render Blueprint and Dockerfile for the .NET 8 Server. In Render, create a Blueprint from the `main` branch and review the service plan before deploying. The Blueprint uses a paid 0.5 CPU / 512 MB web service and a 1 GB persistent disk; check Render's current pricing before confirming deployment.
+
+Before deploying, set the following secret environment variables in Render. Do not commit their values:
+
+- `Muvie__BootstrapKey`: a long, randomly generated secret. Enter the same value in the MUVIE installer on each Windows PC when prompted; share it only with PCs you intend to enroll.
+- `Muvie__AdminSetupCode`: a separate one-time code for creating the initial Admin account.
+
+The Blueprint binds the Server to Render's HTTP port, stores account and device state on `/var/data`, and uses `/api/health` for health checks. Render supplies the public HTTPS address after deployment. Configure each Windows installation to use that HTTPS address, then enroll its Agent and claim the PC from its account.
+
+Keep the bootstrap key and Admin setup code private. The Server's public HTTPS endpoint does not bypass account authentication or the target PC's per-session approval prompt. Active sessions and account tokens are in memory and end when the Server restarts.

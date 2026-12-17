@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+.git/
+publish/
+artifacts/
+MUVIE-REMOTE-Package.7z
+MUVIE-REMOTE-Setup.exe
