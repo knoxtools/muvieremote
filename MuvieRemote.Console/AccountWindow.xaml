@@ -47,9 +47,12 @@
             <PasswordBox x:Name="PasswordBox" Margin="0,0,0,15"/>
 
             <StackPanel x:Name="AdminSetupRow" Visibility="Collapsed">
-                <TextBlock Text="ONE-TIME ADMIN SETUP CODE (OPTIONAL)"
+                <TextBlock Text="INITIAL ADMIN SETUP CODE (OPTIONAL)"
                            Foreground="#8191A8" FontSize="10" Margin="0,0,0,6"/>
                 <TextBox x:Name="AdminSetupCodeTextBox" Margin="0,0,0,15"/>
+                <TextBlock Text="Leave blank to create a standard user account. Only the first Admin should use this code."
+                           Foreground="#8393AA" TextWrapping="Wrap" FontSize="10"
+                           Margin="0,-9,0,12"/>
             </StackPanel>
 
             <TextBlock x:Name="ErrorText" Foreground="#FF8A8A"

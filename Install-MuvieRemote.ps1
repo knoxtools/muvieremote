@@ -9,6 +9,48 @@ $apps = @(
     @{ Name = "Server"; Source = "Server" }
 )
 
+Add-Type -AssemblyName Microsoft.VisualBasic
+$defaultServerUrl = "https://muvie-remote-server-production.up.railway.app"
+$serverUrl = [Microsoft.VisualBasic.Interaction]::InputBox(
+    "Enter the MUVIE Server URL. For a local-only server, use http://127.0.0.1:5080.",
+    "MUVIE REMOTE Server",
+    $defaultServerUrl)
+
+if ([string]::IsNullOrWhiteSpace($serverUrl)) {
+    $serverUrl = $defaultServerUrl
+}
+$serverUrl = $serverUrl.TrimEnd('/')
+$parsedServerUrl = $null
+if (-not [Uri]::TryCreate(
+        $serverUrl,
+        [UriKind]::Absolute,
+        [ref]$parsedServerUrl) -or
+    $parsedServerUrl.Scheme -notin @("http", "https")) {
+    throw "Enter a valid HTTP or HTTPS MUVIE Server URL."
+}
+
+$isLocalServer = $parsedServerUrl.Host -in @("127.0.0.1", "localhost", "::1")
+if (-not $isLocalServer -and $parsedServerUrl.Scheme -ne "https") {
+    throw "Remote MUVIE Server URLs must use HTTPS. HTTP is allowed only for this PC."
+}
+
+$bootstrapKey = [Microsoft.VisualBasic.Interaction]::InputBox(
+    "Enter the enrollment key supplied by the MUVIE server administrator. It is required for hosted servers; leave blank only for a new local server.",
+    "MUVIE REMOTE Enrollment",
+    "")
+
+if ([string]::IsNullOrWhiteSpace($bootstrapKey)) {
+    if (-not $isLocalServer) {
+        throw "An enrollment key from the MUVIE server administrator is required for a hosted server."
+    }
+
+    $bootstrapBytes = New-Object byte[] 32
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $rng.GetBytes($bootstrapBytes)
+    $rng.Dispose()
+    $bootstrapKey = [Convert]::ToBase64String($bootstrapBytes)
+}
+
 New-Item -ItemType Directory -Force -Path $installRoot | Out-Null
 
 foreach ($app in $apps) {
@@ -40,43 +82,6 @@ foreach ($path in @(
 
 $startLauncher = Join-Path $installRoot "Start-MuvieRemote.ps1"
 Copy-Item -Force (Join-Path $packageRoot "Start-MuvieRemote.ps1") $startLauncher
-
-Add-Type -AssemblyName Microsoft.VisualBasic
-$serverUrl = [Microsoft.VisualBasic.Interaction]::InputBox(
-    "Enter the MUVIE Server URL. For this PC as the server, use http://127.0.0.1:5080",
-    "MUVIE REMOTE Server",
-    "http://127.0.0.1:5080")
-
-if ([string]::IsNullOrWhiteSpace($serverUrl)) {
-    $serverUrl = "http://127.0.0.1:5080"
-}
-$serverUrl = $serverUrl.TrimEnd('/')
-$parsedServerUrl = $null
-if (-not [Uri]::TryCreate(
-        $serverUrl,
-        [UriKind]::Absolute,
-        [ref]$parsedServerUrl) -or
-    $parsedServerUrl.Scheme -notin @("http", "https")) {
-    throw "Enter a valid HTTP or HTTPS MUVIE Server URL."
-}
-
-$isLocalServer = $parsedServerUrl.Host -in @("127.0.0.1", "localhost", "::1")
-if (-not $isLocalServer -and $parsedServerUrl.Scheme -ne "https") {
-    throw "Remote MUVIE Server URLs must use HTTPS. HTTP is allowed only for this PC."
-}
-
-$bootstrapKey = [Microsoft.VisualBasic.Interaction]::InputBox(
-    "Enter the shared enrollment bootstrap key. Leave blank to generate a new key for this server.",
-    "MUVIE REMOTE Enrollment",
-    "")
-
-if ([string]::IsNullOrWhiteSpace($bootstrapKey)) {
-    $bootstrapBytes = New-Object byte[] 32
-    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-    $rng.GetBytes($bootstrapBytes)
-    $rng.Dispose()
-    $bootstrapKey = [Convert]::ToBase64String($bootstrapBytes)
-}
 
 Set-Content -Path (Join-Path $installRoot "server.url.txt") -Value $serverUrl -NoNewline
 Set-Content -Path (Join-Path $installRoot "bootstrap.key.txt") -Value $bootstrapKey -NoNewline

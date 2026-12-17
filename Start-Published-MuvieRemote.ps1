@@ -7,7 +7,7 @@ $bootstrapKeyFile = Join-Path $root "bootstrap.key.txt"
 $serverUrl = if (Test-Path $serverUrlFile) {
     (Get-Content $serverUrlFile -Raw).Trim()
 } else {
-    "http://127.0.0.1:5080"
+    "https://muvie-remote-server-production.up.railway.app"
 }
 $bootstrapKey = if (Test-Path $bootstrapKeyFile) {
     (Get-Content $bootstrapKeyFile -Raw).Trim()

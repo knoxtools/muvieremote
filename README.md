@@ -18,13 +18,14 @@ Device IDs are generated once per Windows user profile and remain stable on that
 
 - Each account has a unique personal ID. Standard accounts can see only PCs linked to their account, and can request sessions from their own linked PC.
 - An Admin account can see every enrolled PC and session and can open or control approved sessions. Admin access never bypasses the target PC's approval prompt.
+- New users can select **Create an account** and sign up without an Admin setup code. They should leave that optional field blank to create a standard account.
 - The initial Admin is created by entering the server's one-time setup code in the account creation form. Configure `Muvie__AdminSetupCode` in the server process environment, or place the code in `admin-setup-code.txt` next to the server startup script. Keep this value on the server only and give it to the initial Admin through a trusted channel. The code is consumed once and that state is persisted.
 - Account passwords are stored as salted PBKDF2 hashes. Account access tokens expire after 12 hours and require signing in again after the application restarts.
 - Server account, device and device-owner records are stored in `%LOCALAPPDATA%\MuvieRemote\server-state.json` by default. Active sessions and account tokens are held in memory and end when the server restarts.
 
 ## Network and security
 
-The server and Agents must be able to reach one another; the server's bootstrap enrollment key must match on enrolled PCs. The local development server binds only to loopback, and the installer rejects non-local HTTP URLs. Server state uses JSON-file persistence. A public deployment still requires a configured HTTPS host and production-grade hosting and data protection. Do not expose the development server directly to the public internet.
+The installer defaults to the hosted HTTPS server. Each PC's Agent still needs the enrollment key supplied by the server administrator; a blank key is allowed only when creating a new local server. Do not publish the enrollment key or embed it in a public installer. The local development server binds only to loopback, and the installer rejects non-local HTTP URLs. Server state uses JSON-file persistence. Do not expose the development server directly to the public internet.
 
 ## Deploy the Server to Render
 
