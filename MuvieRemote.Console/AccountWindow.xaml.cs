@@ -32,6 +32,9 @@ public partial class AccountWindow : Window
         AdminSetupRow.Visibility = _isSignUp
             ? Visibility.Visible
             : Visibility.Collapsed;
+        PasswordRequirementText.Visibility = _isSignUp
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         HeadingText.Text = _isSignUp
             ? "Create your account"
             : "Sign in to your account";

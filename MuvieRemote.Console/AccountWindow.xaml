@@ -45,6 +45,10 @@
 
             <TextBlock Text="PASSWORD" Foreground="#8191A8" FontSize="10" Margin="0,0,0,6"/>
             <PasswordBox x:Name="PasswordBox" Margin="0,0,0,15"/>
+            <TextBlock x:Name="PasswordRequirementText"
+                       Text="Use a password of at least 12 characters."
+                       Foreground="#8393AA" TextWrapping="Wrap" FontSize="10"
+                       Visibility="Collapsed" Margin="0,-10,0,12"/>
 
             <StackPanel x:Name="AdminSetupRow" Visibility="Collapsed">
                 <TextBlock Text="INITIAL ADMIN SETUP CODE (OPTIONAL)"
@@ -62,7 +66,7 @@
             <Button x:Name="ToggleModeButton" Content="Create an account"
                     Background="Transparent" Foreground="#8FBFFF"
                     Margin="0,8,0,0" Click="ToggleMode_Click"/>
-            <TextBlock Text="Remote sessions always require approval on the target PC."
+            <TextBlock Text="No server enrollment key is needed. Remote sessions always require approval on the target PC."
                        Foreground="#8393AA" TextWrapping="Wrap"
                        FontSize="11" Margin="0,22,0,0"/>
         </StackPanel>

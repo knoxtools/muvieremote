@@ -26,7 +26,7 @@ Device IDs are generated once per Windows user profile and remain stable on that
 
 ## Network and security
 
-The installer defaults to the hosted HTTPS server. Each PC's Agent still needs the enrollment key supplied by the server administrator; a blank key is allowed only when creating a new local server. Do not publish the enrollment key or embed it in a public installer. The local development server binds only to loopback, and the installer rejects non-local HTTP URLs. Server state uses JSON-file persistence. Do not expose the development server directly to the public internet.
+The installer defaults to the hosted HTTPS server. Standard users create an account or sign in, and the Dashboard securely links that Windows profile's PC to the account; they do not need the server's bootstrap key. The bootstrap key remains private to the server for administrator-managed enrollment and must not be published or embedded in a public installer. A local-only installation generates its own key. The local development server binds only to loopback, and the installer rejects non-local HTTP URLs. Server state uses JSON-file persistence. Do not expose the development server directly to the public internet.
 
 ## Deploy the Server to Render
 
@@ -34,9 +34,9 @@ The repository includes a Render Blueprint and Dockerfile for the .NET 8 Server.
 
 Before deploying, set the following secret environment variables in Render. Do not commit their values:
 
-- `Muvie__BootstrapKey`: a long, randomly generated secret. Enter the same value in the MUVIE installer on each Windows PC when prompted; share it only with PCs you intend to enroll.
+- `Muvie__BootstrapKey`: a long, randomly generated server-only secret. Standard Windows users do not need this value; keep it private and do not enter it into or distribute it with the installer.
 - `Muvie__AdminSetupCode`: a separate one-time code for creating the initial Admin account.
 
-The Blueprint binds the Server to Render's HTTP port, stores account and device state on `/var/data`, and uses `/api/health` for health checks. Render supplies the public HTTPS address after deployment. Configure each Windows installation to use that HTTPS address, then enroll its Agent and claim the PC from its account.
+The Blueprint binds the Server to Render's HTTP port, stores account and device state on `/var/data`, and uses `/api/health` for health checks. Render supplies the public HTTPS address after deployment. Configure each Windows installation to use that HTTPS address, then create an account or sign in; the Dashboard links the PC to that account.
 
 Keep the bootstrap key and Admin setup code private. The Server's public HTTPS endpoint does not bypass account authentication or the target PC's per-session approval prompt. Active sessions and account tokens are in memory and end when the Server restarts.

@@ -12,7 +12,7 @@ $serverUrl = if (Test-Path $serverUrlFile) {
 $bootstrapKey = if (Test-Path $bootstrapKeyFile) {
     (Get-Content $bootstrapKeyFile -Raw).Trim()
 } else {
-    throw "MUVIE REMOTE bootstrap key is missing."
+    ""
 }
 $adminSetupCodeFile = Join-Path $root "admin-setup-code.txt"
 $adminSetupCode = if (Test-Path $adminSetupCodeFile) {

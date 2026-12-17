@@ -125,12 +125,9 @@ public class Worker : BackgroundService
                     verifyResponse.EnsureSuccessStatusCode();
             }
 
-            if (string.IsNullOrWhiteSpace(_deviceToken))
+            if (string.IsNullOrWhiteSpace(_deviceToken) &&
+                !string.IsNullOrWhiteSpace(bootstrapKey))
             {
-                if (string.IsNullOrWhiteSpace(bootstrapKey))
-                    throw new InvalidOperationException(
-                        "A bootstrap key is required to enroll this device.");
-
                 using var enrollmentRequest = new HttpRequestMessage(
                     HttpMethod.Post,
                     $"{serverUrl}/api/agent/enroll");
@@ -159,6 +156,19 @@ public class Worker : BackgroundService
 
                 DeviceCredentials.SaveToken(_deviceToken);
             }
+
+            if (string.IsNullOrWhiteSpace(_deviceToken))
+            {
+                _logger.LogInformation(
+                    "Waiting for this PC to be linked from the signed-in Dashboard.");
+                _deviceToken = await WaitForDashboardEnrollmentAsync(
+                    serverUrl,
+                    deviceId,
+                    stoppingToken);
+            }
+
+            if (string.IsNullOrWhiteSpace(_deviceToken))
+                return;
 
             _logger.LogInformation(
                 "Device {DeviceId} enrolled successfully.",
@@ -196,6 +206,63 @@ public class Worker : BackgroundService
                 serverUrl,
                 stoppingToken)
         );
+    }
+
+    private async Task<string?> WaitForDashboardEnrollmentAsync(
+        string serverUrl,
+        string deviceId,
+        CancellationToken stoppingToken)
+    {
+        string? rejectedToken = null;
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                string? candidate = DeviceCredentials.LoadToken();
+                if (!string.IsNullOrWhiteSpace(candidate) &&
+                    candidate != rejectedToken)
+                {
+                    using var verifyRequest = new HttpRequestMessage(
+                        HttpMethod.Post,
+                        $"{serverUrl}/api/agent/heartbeat");
+                    verifyRequest.Headers.Authorization =
+                        new AuthenticationHeaderValue("Bearer", candidate);
+                    verifyRequest.Content = JsonContent.Create(
+                        new { DeviceId = deviceId });
+
+                    using var verifyResponse = await _httpClient.SendAsync(
+                        verifyRequest,
+                        stoppingToken);
+
+                    if (verifyResponse.StatusCode ==
+                        System.Net.HttpStatusCode.Unauthorized)
+                    {
+                        rejectedToken = candidate;
+                    }
+                    else
+                    {
+                        verifyResponse.EnsureSuccessStatusCode();
+                        return candidate;
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+                when (stoppingToken.IsCancellationRequested)
+            {
+                return null;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Could not check for account-based device enrollment.");
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+        }
+
+        return null;
     }
 
     // SEND REGULAR DEVICE HEARTBEATS

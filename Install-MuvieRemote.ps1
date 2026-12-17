@@ -34,16 +34,8 @@ if (-not $isLocalServer -and $parsedServerUrl.Scheme -ne "https") {
     throw "Remote MUVIE Server URLs must use HTTPS. HTTP is allowed only for this PC."
 }
 
-$bootstrapKey = [Microsoft.VisualBasic.Interaction]::InputBox(
-    "Enter the enrollment key supplied by the MUVIE server administrator. It is required for hosted servers; leave blank only for a new local server.",
-    "MUVIE REMOTE Enrollment",
-    "")
-
-if ([string]::IsNullOrWhiteSpace($bootstrapKey)) {
-    if (-not $isLocalServer) {
-        throw "An enrollment key from the MUVIE server administrator is required for a hosted server."
-    }
-
+$bootstrapKey = ""
+if ($isLocalServer) {
     $bootstrapBytes = New-Object byte[] 32
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     $rng.GetBytes($bootstrapBytes)

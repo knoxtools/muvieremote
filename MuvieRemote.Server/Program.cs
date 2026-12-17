@@ -544,6 +544,68 @@ app.MapPost("/api/devices/claim", (
     });
 });
 
+app.MapPost("/api/devices/enroll", (
+    HttpContext context,
+    EnrollAccountDeviceRequest request) =>
+{
+    if (!TryAuthenticateAccount(context, out var account))
+        return Results.Unauthorized();
+
+    string deviceId = request.DeviceId?.Trim().ToUpperInvariant() ?? "";
+    string deviceName = request.Name?.Trim() ?? "";
+    if (deviceId.Length != 27 ||
+        !deviceId.StartsWith("MR-", StringComparison.Ordinal) ||
+        !deviceId.Skip(3).All(Uri.IsHexDigit) ||
+        deviceName.Length is < 1 or > 100)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Enter a valid device ID and computer name."
+        });
+    }
+
+    string deviceToken = Convert.ToBase64String(
+        RandomNumberGenerator.GetBytes(32));
+    string tokenHash = Convert.ToHexString(
+        SHA256.HashData(Encoding.UTF8.GetBytes(deviceToken)));
+
+    lock (stateLock)
+    {
+        if (deviceOwners.TryGetValue(deviceId, out string? ownerId) &&
+            ownerId != account!.Id)
+        {
+            return Results.Conflict(new
+            {
+                message = "This PC is already linked to another account."
+            });
+        }
+
+        if (devices.ContainsKey(deviceId) &&
+            !deviceOwners.ContainsKey(deviceId))
+        {
+            return Results.Conflict(new
+            {
+                message = "This PC is already enrolled. Ask an Admin to link it."
+            });
+        }
+
+        devices[deviceId] = new AgentRecord(
+            deviceId,
+            deviceName,
+            tokenHash,
+            DateTime.UtcNow);
+        deviceOwners[deviceId] = account!.Id;
+        SavePersistentState();
+    }
+
+    return Results.Ok(new
+    {
+        deviceId,
+        deviceToken,
+        ownerPersonalId = account!.PersonalId
+    });
+});
+
 // DEVICE STATUS: ADMINS SEE ALL; USERS SEE ONLY THEIR OWN
 app.MapGet("/api/devices", (HttpContext context) =>
 {
@@ -989,6 +1051,11 @@ record CreateSessionRequest(
 
 record ClaimDeviceRequest(
     string? DeviceId
+);
+
+record EnrollAccountDeviceRequest(
+    string? DeviceId,
+    string? Name
 );
 
 record SignUpRequest(

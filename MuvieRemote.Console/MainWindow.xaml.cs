@@ -54,7 +54,6 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
-            await EnsureRequesterEnrollmentAsync();
             var accountWindow = new AccountWindow(_serverBaseUrl) { Owner = this };
             if (accountWindow.ShowDialog() != true ||
                 accountWindow.Account == null)
@@ -116,6 +115,12 @@ public partial class MainWindow : Window
 
     private async Task ClaimCurrentDeviceAsync()
     {
+        if (string.IsNullOrWhiteSpace(_accountToken))
+        {
+            SessionStatusText.Text = "Sign in to link this PC to your account.";
+            return;
+        }
+
         try
         {
             _deviceToken = DeviceCredentials.LoadToken();
@@ -123,16 +128,13 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _deviceToken = null;
-            SessionStatusText.Text =
-                $"Could not load this PC's Agent credential: {ex.Message}";
-            return;
+            System.Diagnostics.Debug.WriteLine(
+                $"Could not load this PC's protected Agent token: {ex.Message}");
         }
 
-        if (string.IsNullOrWhiteSpace(_deviceToken) ||
-            string.IsNullOrWhiteSpace(_accountToken))
+        if (string.IsNullOrWhiteSpace(_deviceToken))
         {
-            SessionStatusText.Text =
-                "This PC's Agent is offline; account access is read-only here.";
+            await EnrollCurrentDeviceAsync();
             return;
         }
 
@@ -156,8 +158,7 @@ public partial class MainWindow : Window
             _isCurrentDeviceClaimed = false;
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                SessionStatusText.Text =
-                    "Waiting for this PC's visible Agent to finish enrolling.";
+                await EnrollCurrentDeviceAsync();
             }
             else
             {
@@ -170,6 +171,40 @@ public partial class MainWindow : Window
         {
             SessionStatusText.Text = $"Could not link this PC: {ex.Message}";
         }
+    }
+
+    private async Task EnrollCurrentDeviceAsync()
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"{_serverBaseUrl}/api/devices/enroll");
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", _accountToken);
+        request.Content = JsonContent.Create(new
+        {
+            DeviceId = _requesterDeviceId,
+            Name = Environment.MachineName
+        });
+
+        using var response = await _httpClient.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            string error = await response.Content.ReadAsStringAsync();
+            SessionStatusText.Text =
+                $"Could not enroll this PC: {error}";
+            return;
+        }
+
+        var result = await response.Content.ReadFromJsonAsync<EnrollmentResponse>();
+        if (string.IsNullOrWhiteSpace(result?.DeviceToken))
+            throw new InvalidOperationException(
+                "The server did not return this PC's device credential.");
+
+        DeviceCredentials.SaveToken(result.DeviceToken);
+        _deviceToken = result.DeviceToken;
+        _isCurrentDeviceClaimed = true;
+        SessionStatusText.Text =
+            "This PC is linked to your account. Start the visible MUVIE Agent to enable remote support.";
     }
 
     private async Task RefreshServerDevicesAsync()
