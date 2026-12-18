@@ -839,12 +839,12 @@ public partial class MainWindow : Window
     private async void RemoteFrame_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         RemoteFrame.Focus();
-        await SendRemoteInputAsync("mousedown", e);
+        await SendRemoteInputAsync("mousedown", e, e.ChangedButton.ToString());
     }
 
     private async void RemoteFrame_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        await SendRemoteInputAsync("mouseup", e);
+        await SendRemoteInputAsync("mouseup", e, e.ChangedButton.ToString());
     }
 
     private async void RemoteFrame_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -945,7 +945,8 @@ public partial class MainWindow : Window
 
     private async Task SendRemoteInputAsync(
         string type,
-        System.Windows.Input.MouseEventArgs e)
+        System.Windows.Input.MouseEventArgs e,
+        string? data = null)
     {
         if (_activeSessionId == null ||
             string.IsNullOrWhiteSpace(_accountToken) ||
@@ -963,12 +964,33 @@ public partial class MainWindow : Window
         }
 
         var point = e.GetPosition(RemoteFrame);
-        int x = _remoteWidth > 0
-            ? (int)(point.X * _remoteWidth / RemoteFrame.ActualWidth)
-            : (int)point.X;
-        int y = _remoteHeight > 0
-            ? (int)(point.Y * _remoteHeight / RemoteFrame.ActualHeight)
-            : (int)point.Y;
+        int x;
+        int y;
+        if (_remoteWidth > 0 && _remoteHeight > 0)
+        {
+            double scale = Math.Min(
+                RemoteFrame.ActualWidth / _remoteWidth,
+                RemoteFrame.ActualHeight / _remoteHeight);
+            double renderedWidth = _remoteWidth * scale;
+            double renderedHeight = _remoteHeight * scale;
+            double left = (RemoteFrame.ActualWidth - renderedWidth) / 2;
+            double top = (RemoteFrame.ActualHeight - renderedHeight) / 2;
+            double imageX = (point.X - left) / scale;
+            double imageY = (point.Y - top) / scale;
+            if (imageX < 0 || imageY < 0 ||
+                imageX >= _remoteWidth || imageY >= _remoteHeight)
+            {
+                return;
+            }
+
+            x = (int)imageX;
+            y = (int)imageY;
+        }
+        else
+        {
+            x = (int)point.X;
+            y = (int)point.Y;
+        }
 
         try
         {
@@ -982,7 +1004,7 @@ public partial class MainWindow : Window
                 Type = type,
                 X = x,
                 Y = y,
-                Data = (string?)null
+                Data = data
             });
             using var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode)

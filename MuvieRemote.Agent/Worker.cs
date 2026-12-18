@@ -489,7 +489,17 @@ public class Worker : BackgroundService
                             Width = System.Windows.Forms.Screen.PrimaryScreen?.Bounds.Width ?? 0,
                             Height = System.Windows.Forms.Screen.PrimaryScreen?.Bounds.Height ?? 0
                         });
-                        await _httpClient.SendAsync(frameRequest, stoppingToken);
+                        using var frameResponse = await _httpClient.SendAsync(
+                            frameRequest,
+                            stoppingToken);
+                        if (!frameResponse.IsSuccessStatusCode)
+                        {
+                            _logger.LogWarning(
+                                "Screen frame upload for session {SessionId} was rejected ({StatusCode}).",
+                                session.SessionId,
+                                (int)frameResponse.StatusCode);
+                            continue;
+                        }
 
                         using var inputRequest = new HttpRequestMessage(
                             HttpMethod.Get,
@@ -499,16 +509,23 @@ public class Worker : BackgroundService
                         using var inputResponse =
                             await _httpClient.SendAsync(inputRequest, stoppingToken);
 
-                        if (inputResponse.IsSuccessStatusCode)
+                        if (!inputResponse.IsSuccessStatusCode)
                         {
-                            var inputs =
-                                await inputResponse.Content
-                                    .ReadFromJsonAsync<List<RemoteInputResponse>>(cancellationToken: stoppingToken)
-                                ?? new List<RemoteInputResponse>();
-
-                            foreach (var input in inputs)
-                                ApplyRemoteInput(input);
+                            _logger.LogWarning(
+                                "Remote input for session {SessionId} was rejected ({StatusCode}).",
+                                session.SessionId,
+                                (int)inputResponse.StatusCode);
+                            continue;
                         }
+
+                        var inputs =
+                            await inputResponse.Content
+                                .ReadFromJsonAsync<List<RemoteInputResponse>>(
+                                    cancellationToken: stoppingToken)
+                            ?? new List<RemoteInputResponse>();
+
+                        foreach (var input in inputs)
+                            ApplyRemoteInput(input);
                     }
                     catch (Exception ex)
                     {
@@ -548,30 +565,63 @@ public class Worker : BackgroundService
             return;
         }
 
-        if (input.Type.Equals("mousedown", StringComparison.OrdinalIgnoreCase))
+        if (input.Type.Equals("mousedown", StringComparison.OrdinalIgnoreCase) ||
+            input.Type.Equals("mouseup", StringComparison.OrdinalIgnoreCase))
         {
             SetCursorPos(input.X, input.Y);
-            mouse_event(0x0002, 0, 0, 0, 0);
+
+            if (TryGetMouseButtonFlags(
+                    input.Data,
+                    input.Type.Equals("mousedown", StringComparison.OrdinalIgnoreCase),
+                    out uint mouseFlags,
+                    out uint mouseData))
+            {
+                mouse_event(mouseFlags, 0, 0, mouseData, 0);
+            }
+
             return;
         }
 
-        if (input.Type.Equals("mouseup", StringComparison.OrdinalIgnoreCase))
-        {
-            SetCursorPos(input.X, input.Y);
-            mouse_event(0x0004, 0, 0, 0, 0);
-        }
-
         if (input.Type.Equals("keydown", StringComparison.OrdinalIgnoreCase) &&
-            ushort.TryParse(input.Data, out ushort virtualKey))
+            byte.TryParse(input.Data, out byte virtualKey))
         {
-            keybd_event((byte)virtualKey, 0, 0, 0);
+            keybd_event(virtualKey, 0, 0, 0);
         }
 
         if (input.Type.Equals("keyup", StringComparison.OrdinalIgnoreCase) &&
-            ushort.TryParse(input.Data, out ushort releasedKey))
+            byte.TryParse(input.Data, out byte releasedKey))
         {
-            keybd_event((byte)releasedKey, 0, 2, 0);
+            keybd_event(releasedKey, 0, 2, 0);
         }
+    }
+
+    private static bool TryGetMouseButtonFlags(
+        string? button,
+        bool isDown,
+        out uint flags,
+        out uint data)
+    {
+        data = 0;
+        string normalizedButton = button?.ToLowerInvariant() ?? "left";
+        if (normalizedButton is "xbutton1" or "xbutton2")
+        {
+            flags = isDown ? 0x0080u : 0x0100u;
+            data = normalizedButton == "xbutton1" ? 1u : 2u;
+            return true;
+        }
+
+        flags = (button?.ToLowerInvariant(), isDown) switch
+        {
+            ("right", true) => 0x0008u,
+            ("right", false) => 0x0010u,
+            ("middle", true) => 0x0020u,
+            ("middle", false) => 0x0040u,
+            ("left", true) or (null, true) => 0x0002u,
+            ("left", false) or (null, false) => 0x0004u,
+            _ => 0u
+        };
+
+        return flags != 0;
     }
 
     [DllImport("user32.dll")]
