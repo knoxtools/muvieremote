@@ -1,3 +1,7 @@
+param(
+    [switch]$ServerOnly
+)
+
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -44,13 +48,24 @@ $env:MuvieAgent__UnattendedAccess = "false"
 $uri = [Uri]$serverUrl
 $isLocalServer = $uri.Host -in @("127.0.0.1","localhost","::1")
 if ($isLocalServer) {
-    Start-Process -FilePath (Join-Path $root "Server\MuvieRemote.Server.exe") `
-        -ArgumentList "--urls http://127.0.0.1:5080" `
-        -WorkingDirectory (Join-Path $root "Server") `
-        -WindowStyle Normal
+    $serverProcess = Get-Process -Name "MuvieRemote.Server" -ErrorAction SilentlyContinue
+    if (-not $serverProcess) {
+        Start-Process -FilePath (Join-Path $root "Server\MuvieRemote.Server.exe") `
+            -ArgumentList "--urls http://127.0.0.1:5080" `
+            -WorkingDirectory (Join-Path $root "Server") `
+            -WindowStyle Normal
+    }
 
     Start-Sleep -Seconds 3
 }
 
-Start-Process -FilePath (Join-Path $root "Agent\MuvieRemote.Agent.exe") `
-    -WorkingDirectory (Join-Path $root "Agent")
+if ($ServerOnly) {
+    return
+}
+
+$agentProcess = Get-Process -Name "MuvieRemote.Agent" -ErrorAction SilentlyContinue
+if (-not $agentProcess) {
+    Start-Process -FilePath (Join-Path $root "Agent\MuvieRemote.Agent.exe") `
+        -WorkingDirectory (Join-Path $root "Agent") `
+        -WindowStyle Normal
+}

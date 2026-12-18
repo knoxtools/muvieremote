@@ -1,6 +1,8 @@
 using System;
+using System.ComponentModel;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -54,6 +56,25 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
+            if (IsLocalServerUrl(_serverBaseUrl))
+            {
+                try
+                {
+                    await StartInstalledServicesAsync(serverOnly: true);
+                }
+                catch (Exception ex) when (
+                    ex is IOException or
+                    InvalidOperationException or
+                    Win32Exception)
+                {
+                    MessageBox.Show(
+                        $"Could not start the local MUVIE server: {ex.Message}",
+                        "MUVIE REMOTE",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+                }
+            }
+
             var accountWindow = new AccountWindow(_serverBaseUrl) { Owner = this };
             if (accountWindow.ShowDialog() != true ||
                 accountWindow.Account == null)
@@ -68,6 +89,23 @@ public partial class MainWindow : Window
             SignedInRoleText.Text = _account.Role;
             PersonalAccountIdText.Text = _account.PersonalId;
             WelcomeText.Text = $"Welcome, {_account.DisplayName}";
+
+            try
+            {
+                await StartInstalledServicesAsync();
+            }
+            catch (Exception ex) when (
+                ex is IOException or
+                InvalidOperationException or
+                Win32Exception)
+            {
+                MessageBox.Show(
+                    $"Could not start the MUVIE Agent: {ex.Message}",
+                    "MUVIE REMOTE",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+
             AdminAccountManagementPanel.Visibility =
                 _account.Role.Equals("Admin", StringComparison.OrdinalIgnoreCase)
                     ? Visibility.Visible
@@ -90,6 +128,68 @@ public partial class MainWindow : Window
             _frameTimer.Stop();
             _httpClient.Dispose();
         };
+    }
+
+    private static async Task StartInstalledServicesAsync(bool serverOnly = false)
+    {
+        string installedLauncherPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MUVIE REMOTE",
+            "Start-MuvieRemote.ps1");
+        string packagedLauncherPath = Path.GetFullPath(
+            Path.Combine(AppContext.BaseDirectory, "..", "Start-MuvieRemote.ps1"));
+        string launcherPath = File.Exists(installedLauncherPath)
+            ? installedLauncherPath
+            : packagedLauncherPath;
+        if (!File.Exists(launcherPath))
+        {
+            throw new FileNotFoundException(
+                "The installed MUVIE service launcher is missing. Run the installer again.",
+                launcherPath);
+        }
+
+        string installRoot = Path.GetDirectoryName(launcherPath)!;
+        string powershellPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.System),
+            "WindowsPowerShell",
+            "v1.0",
+            "powershell.exe");
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = powershellPath,
+            WorkingDirectory = installRoot,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        startInfo.ArgumentList.Add("-NoProfile");
+        startInfo.ArgumentList.Add("-ExecutionPolicy");
+        startInfo.ArgumentList.Add("Bypass");
+        startInfo.ArgumentList.Add("-WindowStyle");
+        startInfo.ArgumentList.Add("Hidden");
+        startInfo.ArgumentList.Add("-File");
+        startInfo.ArgumentList.Add(launcherPath);
+        if (serverOnly)
+            startInfo.ArgumentList.Add("-ServerOnly");
+
+        using Process process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException(
+                "Windows could not start the MUVIE service launcher.");
+        await process.WaitForExitAsync();
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException(
+                $"The MUVIE service launcher exited with code {process.ExitCode}.");
+        }
+    }
+
+    private static bool IsLocalServerUrl(string serverUrl)
+    {
+        if (!Uri.TryCreate(serverUrl, UriKind.Absolute, out var uri))
+            return false;
+
+        return uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.Equals("::1", StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task EnsureRequesterEnrollmentAsync()

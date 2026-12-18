@@ -100,10 +100,10 @@ $agentShortcut = $shell.CreateShortcut($agentShortcutPath)
 $agentShortcut.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
 $agentShortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$startLauncher`""
 $agentShortcut.WorkingDirectory = $installRoot
-$agentShortcut.Description = "Start the visible MUVIE Agent. Remote support is opt-in and every session requires approval."
+$agentShortcut.Description = "Start the visible MUVIE Agent. The Dashboard starts it automatically; remote support requires local consent and every session requires approval."
 $agentShortcut.Save()
 
 Write-Host ""
 Write-Host "MUVIE REMOTE installed successfully." -ForegroundColor Green
 Write-Host "Installed to: $installRoot"
-Write-Host "The Agent does not auto-start. Use the MUVIE REMOTE Agent shortcut to enable it visibly."
+Write-Host "The Dashboard starts the visible Agent automatically. Local consent and approval for every remote session are still required."

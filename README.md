@@ -5,14 +5,14 @@ Windows remote support for PCs whose users authorize each session.
 ## Request a session
 
 1. Install MUVIE REMOTE on both PCs and configure them to use the same MUVIE Server.
-2. On each PC, manually start **MUVIE REMOTE Agent** from the Start menu. It opens visibly and asks the local user to enable support; it does not auto-start.
-3. Create an account or sign in on each PC. Each Agent is linked to an account using its locally protected device credential.
+2. Open the Dashboard and create an account or sign in. The Dashboard starts the local Agent automatically; its visible prompt asks the PC's user to enable remote support.
+3. Keep the Agent running. It links to the signed-in account using its locally protected device credential.
 4. On the target PC, open the dashboard and share its **This PC Device ID**.
 5. On the requesting PC, open **Remote Sessions**, enter that ID, and select **Request Access**.
 6. The target PC displays the requester's account name. Its user must approve before screen capture or remote input begins. The remote cursor remains visible.
 7. Sessions expire after 15 minutes. Either account owner or an Admin can disconnect.
 
-Device IDs are generated once per Windows user profile and remain stable on that installation. Do not share device IDs publicly; they identify a PC but do not grant access by themselves.
+Device IDs are generated once per Windows user profile and remain stable on that installation. Do not share device IDs publicly; they identify a PC but do not grant access by themselves. Declining the Agent's enable-support prompt keeps the Agent offline; open the Dashboard again or use the Start menu's **MUVIE REMOTE Agent** shortcut to try again.
 
 ## Accounts and roles
 
@@ -26,7 +26,7 @@ Device IDs are generated once per Windows user profile and remain stable on that
 
 ## Network and security
 
-The installer defaults to the hosted HTTPS server. Standard users create an account or sign in, and the Dashboard securely links that Windows profile's PC to the account; they do not need the server's bootstrap key. The bootstrap key remains private to the server for administrator-managed enrollment and must not be published or embedded in a public installer. A local-only installation generates its own key. The local development server binds only to loopback, and the installer rejects non-local HTTP URLs. Server state uses JSON-file persistence. Do not expose the development server directly to the public internet.
+The installer defaults to the hosted HTTPS server. That shared server is already running and does not need to be started on each user's PC. For a local-only installation, the Dashboard starts the local server automatically. Standard users create an account or sign in, and the Dashboard securely links that Windows profile's PC to the account; they do not need the server's bootstrap key. The bootstrap key remains private to the server for administrator-managed enrollment and must not be published or embedded in a public installer. A local-only installation generates its own key. The local development server binds only to loopback, and the installer rejects non-local HTTP URLs. Server state uses JSON-file persistence. Do not expose the development server directly to the public internet.
 
 ## Deploy the Server to Render
 
