@@ -159,7 +159,9 @@ public partial class MainWindow : Window
             FileName = powershellPath,
             WorkingDirectory = installRoot,
             UseShellExecute = false,
-            CreateNoWindow = true
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
         };
         startInfo.ArgumentList.Add("-NoProfile");
         startInfo.ArgumentList.Add("-ExecutionPolicy");
@@ -174,12 +176,24 @@ public partial class MainWindow : Window
         using Process process = Process.Start(startInfo)
             ?? throw new InvalidOperationException(
                 "Windows could not start the MUVIE service launcher.");
+        Task<string> standardOutput = process.StandardOutput.ReadToEndAsync();
+        Task<string> standardError = process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();
         if (process.ExitCode != 0)
         {
+            string details = string.Join(
+                Environment.NewLine,
+                new[] { await standardError, await standardOutput }
+                    .Where(output => !string.IsNullOrWhiteSpace(output))
+                    .Select(output => output.Trim()));
             throw new InvalidOperationException(
-                $"The MUVIE service launcher exited with code {process.ExitCode}.");
+                $"The MUVIE service launcher exited with code {process.ExitCode}." +
+                (string.IsNullOrWhiteSpace(details)
+                    ? ""
+                    : $"{Environment.NewLine}{details}"));
         }
+
+        await Task.WhenAll(standardOutput, standardError);
     }
 
     private static bool IsLocalServerUrl(string serverUrl)

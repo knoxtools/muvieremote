@@ -9,18 +9,18 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $serverUrlFile = Join-Path $root "server.url.txt"
 $bootstrapKeyFile = Join-Path $root "bootstrap.key.txt"
 $serverUrl = if (Test-Path $serverUrlFile) {
-    (Get-Content $serverUrlFile -Raw).Trim()
+    [System.IO.File]::ReadAllText($serverUrlFile).Trim()
 } else {
     "https://muvie-remote-server-production.up.railway.app"
 }
 $bootstrapKey = if (Test-Path $bootstrapKeyFile) {
-    (Get-Content $bootstrapKeyFile -Raw).Trim()
+    [System.IO.File]::ReadAllText($bootstrapKeyFile).Trim()
 } else {
     ""
 }
 $adminSetupCodeFile = Join-Path $root "admin-setup-code.txt"
 $adminSetupCode = if (Test-Path $adminSetupCodeFile) {
-    (Get-Content $adminSetupCodeFile -Raw).Trim()
+    [System.IO.File]::ReadAllText($adminSetupCodeFile).Trim()
 } else {
     $env:Muvie__AdminSetupCode
 }
@@ -41,7 +41,7 @@ if (-not (Test-Path $deviceIdPath)) {
     $rng.Dispose()
     Set-Content -Path $deviceIdPath -Value ("MR-" + [Convert]::ToHexString($deviceIdBytes)) -NoNewline
 }
-$env:MuvieAgent__DeviceId = (Get-Content $deviceIdPath -Raw).Trim()
+$env:MuvieAgent__DeviceId = [System.IO.File]::ReadAllText($deviceIdPath).Trim()
 $env:MuvieAgent__DeviceName = [Environment]::MachineName
 $env:MuvieAgent__UnattendedAccess = "false"
 
