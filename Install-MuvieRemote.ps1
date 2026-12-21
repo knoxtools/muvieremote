@@ -9,39 +9,8 @@ $apps = @(
     @{ Name = "Server"; Source = "Server" }
 )
 
-Add-Type -AssemblyName Microsoft.VisualBasic
-$defaultServerUrl = "https://muvie-remote-server-production.up.railway.app"
-$serverUrl = [Microsoft.VisualBasic.Interaction]::InputBox(
-    "Enter the MUVIE Server URL. For a local-only server, use http://127.0.0.1:5080.",
-    "MUVIE REMOTE Server",
-    $defaultServerUrl)
-
-if ([string]::IsNullOrWhiteSpace($serverUrl)) {
-    $serverUrl = $defaultServerUrl
-}
-$serverUrl = $serverUrl.TrimEnd('/')
-$parsedServerUrl = $null
-if (-not [Uri]::TryCreate(
-        $serverUrl,
-        [UriKind]::Absolute,
-        [ref]$parsedServerUrl) -or
-    $parsedServerUrl.Scheme -notin @("http", "https")) {
-    throw "Enter a valid HTTP or HTTPS MUVIE Server URL."
-}
-
-$isLocalServer = $parsedServerUrl.Host -in @("127.0.0.1", "localhost", "::1")
-if (-not $isLocalServer -and $parsedServerUrl.Scheme -ne "https") {
-    throw "Remote MUVIE Server URLs must use HTTPS. HTTP is allowed only for this PC."
-}
-
+$serverUrl = "https://muvie-remote-server-production.up.railway.app"
 $bootstrapKey = ""
-if ($isLocalServer) {
-    $bootstrapBytes = New-Object byte[] 32
-    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-    $rng.GetBytes($bootstrapBytes)
-    $rng.Dispose()
-    $bootstrapKey = [Convert]::ToBase64String($bootstrapBytes)
-}
 
 New-Item -ItemType Directory -Force -Path $installRoot | Out-Null
 

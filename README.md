@@ -26,17 +26,6 @@ Device IDs are generated once per Windows user profile and remain stable on that
 
 ## Network and security
 
-The installer defaults to the hosted HTTPS server. That shared server is already running and does not need to be started on each user's PC. For a local-only installation, the Dashboard starts the local server automatically. Standard users create an account or sign in, and the Dashboard securely links that Windows profile's PC to the account; they do not need the server's bootstrap key. The bootstrap key remains private to the server for administrator-managed enrollment and must not be published or embedded in a public installer. A local-only installation generates its own key. The local development server binds only to loopback, and the installer rejects non-local HTTP URLs. Server state uses JSON-file persistence. Do not expose the development server directly to the public internet.
+The public Windows installer configures the official Railway-hosted server at `https://muvie-remote-server-production.up.railway.app`; the hosted service is shared and does not need to be started on each user's PC. Users create an account or sign in, and the Dashboard securely links that Windows profile's PC to the account. The server bootstrap key remains private to the server and is not embedded in or distributed with the installer.
 
-## Deploy the Server to Render
-
-The repository includes a Render Blueprint and Dockerfile for the .NET 8 Server. In Render, create a Blueprint from the `main` branch and review the service plan before deploying. The Blueprint uses a paid 0.5 CPU / 512 MB web service and a 1 GB persistent disk; check Render's current pricing before confirming deployment.
-
-Before deploying, set the following secret environment variables in Render. Do not commit their values:
-
-- `Muvie__BootstrapKey`: a long, randomly generated server-only secret. Standard Windows users do not need this value; keep it private and do not enter it into or distribute it with the installer.
-- `Muvie__AdminSetupCode`: a separate one-time code for creating the initial Admin account.
-
-The Blueprint binds the Server to Render's HTTP port, stores account and device state on `/var/data`, and uses `/api/health` for health checks. Render supplies the public HTTPS address after deployment. Configure each Windows installation to use that HTTPS address, then create an account or sign in; the Dashboard links the PC to that account.
-
-Keep the bootstrap key and Admin setup code private. The Server's public HTTPS endpoint does not bypass account authentication or the target PC's per-session approval prompt. Active sessions and account tokens are in memory and end when the Server restarts.
+The Railway service uses `/api/health` for health checks. Keep the bootstrap key and Admin setup code private. The public HTTPS endpoint still requires account authentication and the target PC's visible approval for every remote session.
