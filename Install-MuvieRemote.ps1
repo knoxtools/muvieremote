@@ -86,7 +86,7 @@ if (-not (Test-Path $deviceIdPath)) {
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     $rng.GetBytes($deviceIdBytes)
     $rng.Dispose()
-    $deviceId = "MR-" + [Convert]::ToHexString($deviceIdBytes)
+    $deviceId = "MR-" + [BitConverter]::ToString($deviceIdBytes).Replace("-", "")
     Set-Content -Path $deviceIdPath -Value $deviceId -NoNewline
 }
 

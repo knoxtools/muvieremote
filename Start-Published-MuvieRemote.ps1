@@ -39,7 +39,8 @@ if (-not (Test-Path $deviceIdPath)) {
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     $rng.GetBytes($deviceIdBytes)
     $rng.Dispose()
-    Set-Content -Path $deviceIdPath -Value ("MR-" + [Convert]::ToHexString($deviceIdBytes)) -NoNewline
+    $deviceId = "MR-" + [BitConverter]::ToString($deviceIdBytes).Replace("-", "")
+    Set-Content -Path $deviceIdPath -Value $deviceId -NoNewline
 }
 $env:MuvieAgent__DeviceId = [System.IO.File]::ReadAllText($deviceIdPath).Trim()
 $env:MuvieAgent__DeviceName = [Environment]::MachineName
