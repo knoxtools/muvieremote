@@ -37,12 +37,14 @@ public class Worker : BackgroundService
         string serverUrl =
             _configuration["MuvieAgent:ServerUrl"] ?? "";
 
-        string deviceId =
-            _configuration["MuvieAgent:DeviceId"]
-            ?? DeviceCredentials.GetOrCreateDeviceId();
+        string deviceId = _configuration["MuvieAgent:DeviceId"] ?? "";
+        if (string.IsNullOrWhiteSpace(deviceId))
+            deviceId = DeviceCredentials.GetOrCreateDeviceId();
 
         string deviceName =
-            _configuration["MuvieAgent:DeviceName"] ?? "";
+            _configuration["MuvieAgent:DeviceName"] ?? Environment.MachineName;
+        if (string.IsNullOrWhiteSpace(deviceName))
+            deviceName = Environment.MachineName;
 
         string bootstrapKey =
             _configuration["MuvieAgent:BootstrapKey"] ?? "";

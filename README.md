@@ -5,7 +5,7 @@ Windows remote support for PCs whose users authorize each session.
 ## Request a session
 
 1. Install MUVIE REMOTE on both PCs and configure them to use the same MUVIE Server.
-2. Open the Dashboard and create an account or sign in. The Dashboard starts the local Agent automatically; its visible prompt asks the PC's user to enable remote support.
+2. Open the Dashboard and create an account or sign in. The Dashboard links this PC and starts the Agent automatically; its visible prompt asks the PC's user to enable remote support. For first-time setup, use the Dashboard rather than launching `MuvieRemote.Agent.exe` directly so the PC can be linked to the signed-in account.
 3. Keep the Agent running. It links to the signed-in account using its locally protected device credential.
 4. On the target PC, open the dashboard and share its **This PC Device ID**.
 5. On the requesting PC, open **Remote Sessions**, enter that ID, and select **Request Access**.
