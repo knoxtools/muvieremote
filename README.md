@@ -14,6 +14,12 @@ Windows remote support for PCs whose users authorize each session.
 
 Device IDs are generated once per Windows user profile and remain stable on that installation. Do not share device IDs publicly; they identify a PC but do not grant access by themselves. Declining the Agent's enable-support prompt keeps the Agent offline; open the Dashboard again or use the Start menu's **MUVIE REMOTE Agent** shortcut to try again.
 
+## Browser-only support
+
+The optional Chrome, Edge, and Firefox extension registers a browser profile as a separate device and allows sharing the currently selected web tab only. It sends online heartbeats while the browser is open. Install from the test packages and instructions in [BrowserExtension/README.md](./BrowserExtension/README.md); store distribution requires the publisher's store accounts and review. The extension asks for permission to the specific site being shared, stops when the tab changes or the sidebar is hidden, and requires the target user to approve each session. Saved browser IDs make repeat connection requests easier, but never bypass session approval.
+
+The Windows installer starts the visible Agent at Windows sign-in. The Agent still asks the local user to enable support, and every remote session still requires that PC's approval. It is not a Windows service and cannot report online while the PC is off, asleep, signed out, or disconnected.
+
 ## Accounts and roles
 
 - Each account has a unique personal ID. Standard accounts can see only PCs linked to their account, and can request sessions from their own linked PC.

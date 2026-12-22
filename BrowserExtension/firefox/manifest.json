@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "MUVIE REMOTE - Browser Support",
+  "version": "1.0.0",
+  "description": "View and control an approved browser tab session.",
+  "permissions": [
+    "activeTab",
+    "alarms",
+    "notifications",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://muvie-remote-server-production.up.railway.app/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_title": "Open MUVIE REMOTE"
+  },
+  "sidebar_action": {
+    "default_title": "MUVIE REMOTE",
+    "default_panel": "sidebar.html",
+    "open_at_install": false
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "muvie-remote-browser-support@knoxtools.com",
+      "strict_min_version": "128.0"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

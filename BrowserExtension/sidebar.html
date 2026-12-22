@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MUVIE REMOTE</title>
+  <link rel="stylesheet" href="sidebar.css">
+</head>
+<body>
+  <header>
+    <div class="brand">MUVIE <span>REMOTE</span></div>
+    <div id="connection" class="connection">Not signed in</div>
+  </header>
+
+  <main>
+    <section id="authView" class="card">
+      <h1 id="authHeading">Sign in</h1>
+      <form id="authForm">
+        <label id="nameLabel" class="hidden">Display name
+          <input id="displayName" autocomplete="name" maxlength="100">
+        </label>
+        <label>Email
+          <input id="email" type="email" autocomplete="username" required>
+        </label>
+        <label>Password
+          <input id="password" type="password" autocomplete="current-password" minlength="12" required>
+        </label>
+        <label id="adminCodeLabel" class="hidden">Optional admin setup code
+          <input id="adminCode" type="password" autocomplete="off">
+        </label>
+        <button id="submitAuth" type="submit">Sign in</button>
+      </form>
+      <button id="toggleAuth" class="link-button" type="button">Create an account</button>
+      <p class="hint">Your browser is paired to your account once. The person at the target browser must approve each session.</p>
+    </section>
+
+    <section id="appView" class="hidden">
+      <section class="card">
+        <div class="row">
+          <div>
+            <h1>Browser device</h1>
+            <p id="accountLabel" class="hint"></p>
+          </div>
+          <button id="logout" class="secondary small" type="button">Sign out</button>
+        </div>
+        <div class="device-id">
+          <span id="deviceId"></span>
+          <button id="copyDeviceId" class="secondary small" type="button">Copy ID</button>
+        </div>
+        <p class="hint">Online while this browser is open and connected. Browser content is shared only after approval and your tab selection.</p>
+      </section>
+
+      <section class="card">
+        <h2>Incoming requests</h2>
+        <div id="pendingSessions" class="list"><p class="hint">No pending requests.</p></div>
+        <div id="shareControls" class="hidden">
+          <p id="shareStatus" class="status"></p>
+          <button id="startShare" type="button">Share the current tab</button>
+          <button id="stopShare" class="danger hidden" type="button">Stop sharing</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Saved browsers</h2>
+        <div id="trustedTargets" class="list"><p class="hint">No saved browser IDs.</p></div>
+      </section>
+
+      <section class="card">
+        <h2>Add or connect to a browser</h2>
+        <label>Target browser device ID
+          <input id="targetDeviceId" placeholder="MR-..." maxlength="27" autocomplete="off">
+        </label>
+        <label>Label (optional)
+          <input id="targetLabel" maxlength="60" placeholder="e.g. Office browser">
+        </label>
+        <button id="rememberTarget" class="secondary" type="button">Remember this browser</button>
+        <button id="requestSession" type="button">Request browser access</button>
+        <p id="requestStatus" class="status"></p>
+        <div id="viewerWrap" class="hidden">
+          <p class="hint">Approved browser session. Click the preview to send page input.</p>
+          <img id="remoteFrame" alt="Approved remote browser tab" tabindex="0">
+          <button id="endSession" class="danger" type="button">End session</button>
+        </div>
+      </section>
+    </section>
+
+    <p id="error" class="error" role="alert"></p>
+    <footer>Browser-tab scope only. No desktop, files, or browser chrome access.</footer>
+  </main>
+  <script src="sidebar.js"></script>
+</body>
+</html>

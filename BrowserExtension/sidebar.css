@@ -1,0 +1,87 @@
+:root {
+  color-scheme: dark;
+  font: 13px "Segoe UI", Arial, sans-serif;
+  background: #080e19;
+  color: #eef4ff;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 290px; }
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px;
+  background: #0c1627;
+  border-bottom: 1px solid #26354d;
+}
+.brand { color: #54aaff; font-size: 17px; font-weight: 800; }
+.brand span { color: #fff; font-size: 10px; }
+.connection { color: #79d4a9; font-size: 11px; }
+main { padding: 12px; }
+.card {
+  margin-bottom: 12px;
+  padding: 13px;
+  background: #111d30;
+  border: 1px solid #273851;
+  border-radius: 9px;
+}
+h1 { margin: 0 0 12px; font-size: 16px; }
+h2 { margin: 0 0 11px; font-size: 14px; }
+label { display: block; margin: 10px 0; color: #aab8cd; font-size: 11px; }
+input {
+  width: 100%;
+  margin-top: 5px;
+  padding: 9px;
+  color: #fff;
+  background: #091321;
+  border: 1px solid #354761;
+  border-radius: 5px;
+}
+button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  color: white;
+  font-weight: 600;
+  background: #2476df;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+button:hover { background: #3788f0; }
+button:disabled { opacity: .5; cursor: default; }
+.secondary { background: #26364e; }
+.danger { background: #9c333d; }
+.small { width: auto; margin: 0; padding: 7px 9px; font-size: 11px; }
+.link-button { padding: 4px; background: transparent; color: #79baff; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.device-id {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: #091321;
+  border-radius: 5px;
+  font: 11px Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.hint { color: #99a9c0; font-size: 11px; line-height: 1.5; }
+.status { min-height: 16px; color: #9ab7dc; font-size: 11px; }
+.error { color: #ff9a9a; overflow-wrap: anywhere; }
+.list { color: #b7c5d9; }
+.request {
+  margin: 8px 0;
+  padding: 9px;
+  background: #091321;
+  border-radius: 5px;
+}
+.request-actions { display: flex; gap: 6px; }
+.request-actions button { width: 50%; }
+#remoteFrame { width: 100%; max-height: 300px; object-fit: contain; background: #000; border: 1px solid #3a4b64; }
+footer { padding: 10px 2px; color: #7d8da4; font-size: 10px; text-align: center; }
+.hidden { display: none !important; }

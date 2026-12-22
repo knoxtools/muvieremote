@@ -6,7 +6,8 @@ $packageRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $apps = @(
     @{ Name = "Dashboard"; Source = "Dashboard" },
     @{ Name = "Agent"; Source = "Agent" },
-    @{ Name = "Server"; Source = "Server" }
+    @{ Name = "Server"; Source = "Server" },
+    @{ Name = "BrowserExtension"; Source = "BrowserExtension" }
 )
 
 $serverUrl = "https://muvie-remote-server-production.up.railway.app"
@@ -72,7 +73,13 @@ $agentShortcut.WorkingDirectory = $installRoot
 $agentShortcut.Description = "Start the visible MUVIE Agent. The Dashboard starts it automatically; remote support requires local consent and every session requires approval."
 $agentShortcut.Save()
 
+$runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+New-Item -Path $runKey -Force | Out-Null
+$powerShellPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+$agentCommand = "`"$powerShellPath`" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$startLauncher`""
+Set-ItemProperty -Path $runKey -Name "MUVIE REMOTE Agent" -Value $agentCommand
+
 Write-Host ""
 Write-Host "MUVIE REMOTE installed successfully." -ForegroundColor Green
 Write-Host "Installed to: $installRoot"
-Write-Host "The Dashboard starts the visible Agent automatically. Local consent and approval for every remote session are still required."
+Write-Host "The visible Agent starts at Windows sign-in. Local consent and approval for every remote session are still required."

@@ -24,6 +24,14 @@ dotnet publish ".\MuvieRemote.Server\MuvieRemote.Server.csproj" `
     --self-contained true `
     --output ".\publish\Server"
 
+& (Join-Path $root "BrowserExtension\Build-BrowserExtension.ps1")
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not build the browser extensions."
+}
+New-Item -ItemType Directory -Force -Path ".\publish\BrowserExtension" | Out-Null
+Copy-Item -Recurse -Force ".\BrowserExtension\dist\*" ".\publish\BrowserExtension"
+Copy-Item ".\BrowserExtension\README.md" ".\publish\BrowserExtension\README.md"
+
 Copy-Item ".\Install-MuvieRemote.ps1" ".\publish\Install-MuvieRemote.ps1"
 Copy-Item ".\Start-Published-MuvieRemote.ps1" ".\publish\Start-MuvieRemote.ps1"
 
